@@ -120,6 +120,8 @@ body.land .menu.hasbg .mnav{padding:8px}
       <label class="chk"><input type="checkbox" id="oAdv"> <span data-t="optAdv"></span></label>
       <p class="note" style="color:var(--mut)" data-t="optNote"></p>
       <div class="ub" style="margin-top:8px"><button class="btn alt" data-btn="rot" id="bRot2"></button></div>
+      <div class="ub" style="margin-top:8px"><button class="btn alt" data-btn="updcheck" data-t="updCheck"></button></div>
+      <p class="note" style="color:var(--mut);font-size:14px"><span id="verl"></span> <span id="updst" style="color:var(--gold)"></span></p>
     </section>
     <section>
       <h3 data-t="setLang"></h3>
@@ -262,6 +264,9 @@ body:not(.land):not(.rot) .fm{padding:2px 8px}body:not(.land):not(.rot) .fm b{wi
 .zoom{position:fixed;inset:0;z-index:40;background:rgba(6,14,10,.82);display:flex;align-items:center;justify-content:center;padding:16px}
 body.rot .zoom{position:absolute}
 .zoom[hidden]{display:none}
+.upd{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;display:flex;gap:12px;align-items:center;background:#0e1d15;border:1px solid var(--gold);border-radius:12px;padding:8px 8px 8px 16px;box-shadow:0 8px 24px rgba(0,0,0,.6);max-width:calc(100% - 20px)}
+.upd[hidden]{display:none}
+body.rot .upd{position:absolute}
 .zbox{max-width:min(92vw,620px);width:100%;max-height:100%;overflow:auto;background:var(--par);color:var(--pink);border-radius:14px;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 body.rot .zbox{max-width:620px}
 .zbox img{display:block;width:100%;border-radius:10px;margin-bottom:10px}
@@ -280,6 +285,7 @@ body.land .zbox h3{font-size:24px}body.land .zbox p,body.land .zbox li{font-size
   <section><h2 data-t="logH"></h2><ul class="log" id="log"></ul><h2 style="font-size:20px;margin-top:12px" data-t="discH"></h2><div class="disc" id="disc"></div></section>
 </div>
 <div class="zoom" id="zoom" hidden></div>
+<div class="upd" id="upd" hidden><span data-t="upd"></span><button class="btn" data-btn="updgo" data-t="updB"></button></div>
 </div>
 
 <script>
@@ -321,6 +327,7 @@ pt:{
   setIcon:'Ícone do jogo',iconP:'A imagem que aparece quando adicionas o jogo ao ecrã principal. É cortada ao centro num quadrado.',iconUp:'Escolher imagem',iconReset:'Repor ícone',
   iconNote:'No iPhone, depois de mudar o ícone, apaga o atalho antigo e volta a fazer Partilhar › Adicionar ao ecrã principal. Funciona no link do GitHub.',
   icOk:ok=>ok?'Ícone atualizado.':'Ícone aplicado, mas não foi possível guardá-lo para a próxima visita.',icReset:'Ícone reposto.',
+  upd:'Há uma versão nova do jogo.',updB:'Atualizar',updCheck:'Procurar atualizações',updNone:'Já tens a versão mais recente.',updNA:'As atualizações só se verificam no link do GitHub.',ver:v=>`Versão ${v}.`,
   menuNew:'Novo jogo',menuCont:'Continuar',menuSet:'Definições',menuSub:'Para um jogador contra a IA',back:'Voltar',menu:'Menu',
   setGame:'Jogo',optTer:'Variante de terreno',optAdv:'Regra avançada: só se reivindica no início da vez',optNote:'As opções de jogo aplicam-se ao próximo jogo.',
   setLang:'Idioma',setArt:'Ilustrações',
@@ -391,6 +398,7 @@ en:{
   setIcon:'Game icon',iconP:'The image shown when you add the game to your home screen. It is cropped to a centred square.',iconUp:'Choose image',iconReset:'Reset icon',
   iconNote:'On iPhone, after changing the icon, delete the old shortcut and use Share › Add to Home Screen again. Works on the GitHub link.',
   icOk:ok=>ok?'Icon updated.':'Icon applied, but it could not be saved for next time.',icReset:'Icon reset.',
+  upd:'A new version of the game is available.',updB:'Update',updCheck:'Check for updates',updNone:'You already have the latest version.',updNA:'Updates are only checked on the GitHub link.',ver:v=>`Version ${v}.`,
   menuNew:'New game',menuCont:'Continue',menuSet:'Settings',menuSub:'Single player against the AI',back:'Back',menu:'Menu',
   setGame:'Game',optTer:'Terrain variant',optAdv:'Advanced rule: claim only at the start of your turn',optNote:'Game options apply to the next game.',
   setLang:'Language',setArt:'Illustrations',
@@ -760,13 +768,15 @@ function applyLang(){const s=S();document.documentElement.lang=LANG;
  document.querySelectorAll('[data-tt]').forEach(e=>{e.title=s[e.dataset.tt]});
  $('forms').setAttribute('aria-label',s.formsAria);
  for(const l of['pt','en'])$('lg-'+l).classList.toggle('on',l===LANG);
- rotLabels();artUI();render()}
+ rotLabels();artUI();render();if($('verl'))$('verl').textContent=s.ver(VER)}
 function rotLabels(){const t=ROT?S().rotOff:S().rotOn;$('bRot').textContent=t;$('bRot2').textContent=t}
 function artUI(){for(const g of GROUPS){const e=$('ok-'+g);if(e)e.textContent=Object.keys(ART[g]).length?'✓':''}expUI();
  if(!$('menu').hidden)showMenuBg()}
 function showMenuBg(){const bg=pic('bg','img');$('menu').classList.toggle('hasbg',!!bg);$('mbg').style.backgroundImage=$('mbgb').style.backgroundImage=bg?`url('${bg}')`:''}
 
 function btn(n){const s=S();
+ if(n==='updcheck'){$('updst').textContent='';return checkUpdate(true)}
+ if(n==='updgo')return updateNow();
  if(n==='mnew'){OPT.ter=$('oTer').checked;OPT.adv=$('oAdv').checked;hideMenu();return newGame()}
  if(n==='mcont')return hideMenu();
  if(n==='mset')return showSettings();
@@ -830,6 +840,11 @@ async function importArt(file){const st=$('artst'),s=S();
   if(!n)throw 0;ART=out;st.textContent=s.iOk(n,saveArt());artUI();applyIcon();render()}
  catch(e){st.textContent=s.iBad}}
 
+const VER='1.5';
+async function checkUpdate(manual){const st=$('updst');if(inClaude()||location.protocol==='file:'){if(manual)st.textContent=S().updNA;return}
+ try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VER='([^']+)'/);
+  if(m&&m[1]!==VER){$('upd').hidden=false}else if(manual)st.textContent=S().updNone}catch(e){}}
+async function updateNow(){try{await fetch(location.href.split('#')[0],{cache:'reload'})}catch(e){}location.reload()}
 let ROT=false;try{ROT=localStorage.getItem('blm-rot')==='1'}catch(e){}
 function layout(){if(typeof document==='undefined')return;const W=innerWidth,H=innerHeight,app=$('app');
  const rot=ROT&&H>W;document.body.classList.toggle('rot',rot);
@@ -864,7 +879,8 @@ if(typeof document!=='undefined'&&document.addEventListener){
    if(MODE&&['des','tra1','tra2','red1','red2'].includes(MODE.m)){MODE=null;render()}return}
   if((e.key==='Enter'||e.key===' ')&&e.target.id==='forms'){e.preventDefault();openForms()}});
  window.addEventListener('resize',layout);window.addEventListener('orientationchange',()=>setTimeout(layout,200));
- layout();applyLang();applyIcon();showMenu();
+ layout();applyLang();applyIcon();showMenu();$('verl').textContent=S().ver(VER);checkUpdate(false);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate(false)});
 }
 if(typeof window!=='undefined')window.__bl={get G(){return G},setAuto(v){AUTO=v},newGame,OPT,claimCheck,sideScore,best};
 }
