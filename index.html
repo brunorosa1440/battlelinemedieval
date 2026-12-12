@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battle Line Medieval</title>
+<meta name="claude:search" content="Simulador jogável do jogo de cartas Battle Line Medieval, para um jogador contra a IA, em português ou inglês. Abre num menu com Novo jogo, Continuar e Definições; joga tropas em nove campos de batalha, forma Cunhas, Quadrados, Colunas e Escaramuças, usa táticas e reivindica campos com prova. Mesa de feltro verde com cartas de pergaminho, variante de terreno, regra avançada, modo horizontal e ilustrações e fundo do menu carregados pelo próprio jogador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Alegreya+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#10201a;--felt:#1c3a2a;--felt2:#25503a;--ink:#f2e9d3;--mut:#bdb69f;--gold:#e6b43a;--red:#c8402c;--par:#f3e7c8;--pink:#2b2012;--wine:#8c1d12}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 90% at 50% 35%,var(--felt2),var(--felt) 45%,var(--bg));color:var(--ink);font:16px/1.5 'Alegreya Sans',system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{background:var(--gold);color:#241806;border:0;border-radius:8px;padding:9px 16px;font-weight:800;min-height:44px}
+.btn:disabled{opacity:.4;cursor:default}.btn.alt{background:transparent;color:var(--ink);border:1px solid rgba(242,233,211,.45)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body.rot{overflow:hidden}
+body.rot #app{position:fixed;top:0;left:0;transform-origin:top left;transform:rotate(90deg) translateY(-100%);overflow:auto;background:radial-gradient(120% 90% at 50% 35%,var(--felt2),var(--felt) 45%,var(--bg))}
+body.rot .info{display:none}
+body.ovopen #app{overflow:hidden}
+body.land #app{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start}
+body.land .top{padding:3px 8px;flex:none;margin:0}body.land .top h1{display:none}
+body.land .opts{gap:4px 8px;flex-wrap:nowrap}body.land .opts .btn{min-height:30px;padding:2px 10px;font-size:13px;white-space:nowrap}
+body.land .status{font-size:13px;padding:0 8px;gap:2px 12px;flex:1;margin:0;white-space:nowrap;flex-wrap:nowrap;overflow:hidden}body.land .status>span{flex:none}body.land .status .nl{display:none}
+body.land .aihand{display:none}
+body.land .boardwrap,body.land .info,body.land .msg{flex-basis:100%}
+body.land .hand{order:1;flex:none;max-width:62%}body.land .bar{order:2;flex:1;margin:0}body.land .msg{order:4}body.land .info{order:5}
+body.land .boardwrap{padding:0 4px}
+body.land .board,body.land .board.wide{grid-template-columns:repeat(9,minmax(0,1fr));min-width:0;gap:3px;padding:4px}
+body.land .zone{min-height:0;gap:2px;padding:2px}
+body.land .chip,body.land .slot{height:19px;font-size:14px}body.land .chip small{font-size:11px}
+body.land .field{min-height:auto;padding:3px 2px}
+body.land .field:not(.art){aspect-ratio:3/2}body.land .claim{min-height:22px;padding:1px 4px;font-size:11px;max-width:100%}body.land .field em{font-size:11px;line-height:1.2}body.land .field .tag{display:none}body.land .field>*{max-width:100%}body.land .field strong{font-size:13px;padding:1px 4px}
+body.land .bar{min-height:0;padding:4px 10px;gap:6px;font-size:14px}body.land .bar .btn{min-height:36px;padding:4px 12px}
+body.land .msg{min-height:0;font-size:14px}
+body.land .hand{padding:2px 6px 4px;gap:5px;flex-wrap:nowrap;overflow-x:auto;justify-content:safe center}
+body.land .card{width:56px;height:80px;flex:none}body.land .card .num{font-size:26px}body.land .card.art .num{width:17px;height:19px;font-size:13px;line-height:19px;top:3px;left:3px}
+body.land .card .nm,body.land .card .hs{font-size:12px}body.land .card .ini{font-size:30px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+.ov{position:fixed;inset:0;z-index:30;overflow:auto}
+body.rot .ov{position:absolute;top:0;left:0;width:100%;height:100%}
+.ov[hidden]{display:none}
+.menu{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;padding:24px;background:radial-gradient(110% 80% at 50% 30%,#2c5a41,#16301f 55%,#0b1712);overflow:hidden}
+.mbgb,.mbg{position:absolute;inset:0;background:center/cover no-repeat;display:none}
+.menu.hasbg .mbgb{display:block;filter:blur(22px) brightness(.5);transform:scale(1.15)}
+.menu.hasbg .mbg{display:block;background-size:contain;background-position:center 35%}
+.menu.hasbg .mtitle{display:none}
+.menu.hasbg{justify-content:flex-end;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+.mtitle{position:relative;text-align:center}
+.mt{font:400 clamp(46px,10vw,96px)/.95 'Pirata One',serif;color:var(--gold);margin:0;text-shadow:0 4px 18px rgba(0,0,0,.5)}
+.mt span{display:block;color:var(--ink)}
+.mtitle p{color:var(--mut);margin:12px 0 0;font-size:18px}
+.mshields{display:flex;gap:8px;justify-content:center;margin-top:22px}
+.mshields .shd{width:44px;height:52px;font:400 26px/1 'Pirata One',serif;padding-bottom:8px}
+.mnav{position:relative;display:grid;gap:10px;width:min(320px,100%)}
+.mb{min-height:52px;font-size:19px}
+.menu.hasbg .mnav{width:auto;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);background:rgba(10,18,14,.66);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:12px;border-radius:16px;border:1px solid rgba(230,180,58,.35)}
+@media (max-width:560px){body:not(.rot) .menu.hasbg .mnav{grid-auto-flow:row;width:min(320px,100%)}}
+body.land .mtitle .mt{font-size:56px}body.land .mshields{display:none}body.land .menu{gap:16px}body.land .mb{min-height:42px;font-size:17px}
+body.land .menu.hasbg .mnav{padding:8px}
+.set{background:radial-gradient(120% 90% at 50% 20%,#21452f,#10201a 70%)}
+.sbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:14px;padding:10px 16px;background:rgba(12,24,18,.94);border-bottom:1px solid rgba(230,180,58,.25)}
+.sbar h2{font:400 30px/1 'Pirata One',serif;color:var(--gold);margin:0}
+.sbody{max-width:780px;margin:0 auto;padding:16px 16px 48px;display:grid;gap:16px}
+.sbody section{background:rgba(0,0,0,.25);border-radius:12px;padding:14px 18px}
+.sbody h3{font:400 24px/1.1 'Pirata One',serif;color:var(--gold);margin:0 0 10px}
+.sbody p{margin:6px 0}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--gold)}
+.lg.on{background:var(--gold);color:#241806;border-color:var(--gold)}
+</style>
+<div class="ov menu" id="menu">
+  <div class="mbgb" id="mbgb"></div><div class="mbg" id="mbg"></div>
+  <div class="mtitle">
+    <h2 class="mt">Battle Line <span>Medieval</span></h2>
+    <p data-t="menuSub"></p>
+    <div class="mshields" aria-hidden="true">
+      <span class="shd" style="--c:#d9a520;--f:#2a1d05">7</span><span class="shd" style="--c:#d9a520;--f:#2a1d05">8</span><span class="shd" style="--c:#d9a520;--f:#2a1d05">9</span>
+    </div>
+  </div>
+  <nav class="mnav">
+    <button class="btn mb" data-btn="mnew" data-t="menuNew"></button>
+    <button class="btn alt mb" data-btn="mcont" id="bCont" data-t="menuCont"></button>
+    <button class="btn alt mb" data-btn="mset" data-t="menuSet"></button>
+  </nav>
+</div>
+
+<style>
+.up{display:grid;gap:10px}.up label{display:grid;gap:4px;color:var(--mut)}
+.up input{font-size:16px;color:var(--ink)}
+.drop{border:2px dashed rgba(230,180,58,.6);border-radius:10px;padding:14px;cursor:pointer;color:var(--ink)!important}
+.drop b{color:var(--gold)}.drop.over{background:rgba(230,180,58,.15)}
+.ub{display:flex;flex-wrap:wrap;gap:8px}
+.up .ub label.btn{display:inline-flex;align-items:center;gap:6px;color:#241806;cursor:pointer;flex:1 1 150px;justify-content:center;position:relative}
+.ub input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.ub label:focus-within{outline:3px solid #fff3c4;outline-offset:2px}
+.ok{font-weight:800}.up .ub label.btn.alt{color:var(--ink)}.up .note{color:var(--mut);font-size:14px}.up .st{color:var(--gold);min-height:24px}
+.ub .btn{flex:1 1 150px}
+</style>
+<div class="ov set" id="settings" hidden>
+  <div class="sbar"><button class="btn alt" data-btn="sback">← <span data-t="back"></span></button><h2 data-t="menuSet"></h2></div>
+  <div class="sbody">
+    <section>
+      <h3 data-t="setGame"></h3>
+      <label class="chk"><input type="checkbox" id="oTer" checked> <span data-t="optTer"></span></label>
+      <label class="chk"><input type="checkbox" id="oAdv"> <span data-t="optAdv"></span></label>
+      <p class="note" style="color:var(--mut)" data-t="optNote"></p>
+      <div class="ub" style="margin-top:8px"><button class="btn alt" data-btn="rot" id="bRot2"></button></div>
+    </section>
+    <section>
+      <h3 data-t="setLang"></h3>
+      <div class="ub"><button class="btn alt lg" data-btn="lang-pt" id="lg-pt">Português</button><button class="btn alt lg" data-btn="lang-en" id="lg-en">English</button></div>
+    </section>
+    <section id="arte">
+      <h3 data-t="setArt"></h3>
+      <p data-t="artP"></p>
+      <div class="up">
+        <div class="ub">
+          <label class="btn" data-tt="upTerT"><span data-t="upTer"></span><span class="ok" id="ok-ter"></span><input type="file" accept="image/*" data-art="ter"></label>
+          <label class="btn" data-tt="upTacT"><span data-t="upTac"></span><span class="ok" id="ok-tac"></span><input type="file" accept="image/*" data-art="tac"></label>
+          <label class="btn" data-tt="upTroopT"><span data-t="upTroop"></span><span class="ok" id="ok-troop"></span><input type="file" accept="image/*" data-art="troop"></label>
+          <label class="btn" data-tt="upHelpT"><span data-t="upHelp"></span><span class="ok" id="ok-help"></span><input type="file" accept="image/*" data-art="help"></label>
+          <label class="btn" data-tt="upBgT"><span data-t="upBg"></span><span class="ok" id="ok-bg"></span><input type="file" accept="image/*" data-art="bg"></label>
+        </div>
+        <label class="drop" id="drop"><b data-t="dropB"></b><span data-t="dropS"></span><input type="file" accept="image/*" multiple id="artall"></label>
+        <div class="ub">
+          <button class="btn alt" data-btn="export" id="bExp" data-t="exp"></button>
+          <label class="btn alt"><span data-t="imp"></span><input type="file" accept=".json,application/json" data-imp="1"></label>
+        </div>
+        <small class="note" id="expnote"></small>
+        <span class="st" id="artst" role="status"></span>
+        <div class="ub"><button class="btn alt" data-btn="clearart" data-t="clear"></button><button class="btn alt" data-btn="clearbg" data-t="clearBg"></button></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<style>
+.top{max-width:1240px;margin:auto;padding:14px 16px 4px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+.top h1{font:400 clamp(32px,5vw,48px)/1.05 'Pirata One',serif;margin:0;color:var(--gold);letter-spacing:.5px}
+.top h1 span{color:var(--ink)}
+.opts{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.status{max-width:1240px;margin:0 auto;padding:0 16px;display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--mut);font-size:15px}
+.status b{color:var(--ink)}.status .who{font-weight:800;color:var(--ink)}.status .who.me{color:var(--gold)}
+</style>
+<header class="top">
+  <h1>Battle Line <span>Medieval</span></h1>
+  <div class="opts">
+    <button class="btn alt" data-btn="rot" id="bRot"></button>
+    <button class="btn" data-btn="menu" data-t="menu"></button>
+  </div>
+</header>
+<div class="status" id="status"></div>
+
+<style>
+.aihand{display:flex;gap:4px;justify-content:center;padding:8px 0 2px}
+.back{width:22px;height:32px;border-radius:4px;background:repeating-linear-gradient(45deg,#5a1a12 0 5px,#3e110c 5px 10px);border:1px solid #c9a24a}
+.back.t{background:repeating-linear-gradient(45deg,#e8dcbc 0 5px,#cbb98a 5px 10px)}
+.boardwrap{overflow-x:auto;max-width:1240px;margin:0 auto;padding:0 8px}
+.board{display:grid;grid-template-columns:repeat(9,minmax(82px,1fr));grid-template-rows:auto auto auto;gap:6px 6px;min-width:790px;padding:8px;border-radius:14px;background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 3px #4a2d17,inset 0 0 40px rgba(0,0,0,.35)}
+.board.wide{grid-template-columns:repeat(9,minmax(124px,1fr));min-width:1150px}
+.zone{display:flex;flex-direction:column;gap:3px;padding:4px;border-radius:8px;min-height:168px;background:rgba(0,0,0,.16)}
+.zone:has(.mc){gap:0}
+.z1{flex-direction:column-reverse}
+.zone.tgt,.field.tgt{outline:2px dashed var(--gold);outline-offset:-2px;background:rgba(230,180,58,.16);cursor:pointer}
+.chip{display:flex;align-items:center;justify-content:center;gap:5px;height:30px;border-radius:5px;border:1px solid rgba(0,0,0,.45);background:var(--c);color:var(--f);font-weight:800;font-size:19px;line-height:1;box-shadow:0 1px 2px rgba(0,0,0,.4);padding:0 4px;flex:none}
+.chip small{font-size:13px;font-weight:700;opacity:.9}
+.chip.tac{background:var(--par);color:var(--wine);font-size:14px;border-color:#b58d3e}
+.chip.tg,.wx.tg{outline:3px solid var(--gold);animation:pulse 1s infinite alternate}
+@keyframes pulse{to{outline-color:#fff3c4}}
+.chip.mc{background:var(--par) top center/100% auto no-repeat;justify-content:flex-start;align-items:flex-start;padding:3px;border:1px solid #b89a5a;border-left:4px solid var(--c);border-radius:6px 6px 3px 3px;box-shadow:0 -2px 5px rgba(0,0,0,.45)}
+.mc .nb{display:block;background:var(--c);color:var(--f);font-size:13px;min-width:18px;height:19px;line-height:19px;border-radius:3px;text-align:center;padding:0 3px;box-shadow:0 1px 2px rgba(0,0,0,.5)}
+.chip.mc.lst{height:96px}
+body.land .mc .nb{font-size:11px;min-width:14px;height:14px;line-height:14px;padding:0 2px}body.land .mc{padding:2px}body.land .chip.mc.lst{height:25px}
+.slot{height:30px;border:1px dashed rgba(242,233,211,.2);border-radius:5px;flex:none}
+.field{background:var(--par);color:var(--pink);border-radius:9px;padding:6px 4px;text-align:center;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:2px solid #c9b27a;box-shadow:0 2px 6px rgba(0,0,0,.4);cursor:zoom-in}
+.field strong{font:400 19px/1 'Pirata One',serif;color:var(--wine)}
+.field .no{font-size:13px;color:#7a6a4c;font-weight:700}
+.field em{font-style:normal;font-size:13px;font-weight:700;background:#e6d6ac;border-radius:4px;padding:0 5px}
+.field .tag{font-size:13px;color:#5e4d2e}
+.field.o0{border-color:var(--gold);background:linear-gradient(#fbefc8,#f0d98f)}
+.field.o1{border-color:var(--red);background:linear-gradient(#f2e2d4,#e2b9a6)}
+.field.art{position:relative;aspect-ratio:3/2;min-height:auto;justify-content:flex-start;padding:4px;background-size:cover;background-position:center;border-width:3px}
+.field.art strong{margin-top:auto;background:rgba(243,231,200,.9);border-radius:5px;padding:2px 7px;font-size:17px}
+.field.art .no{position:absolute;top:3px;left:3px;background:rgba(243,231,200,.9);border-radius:4px;padding:0 6px}
+.field.art .tag,.field.art em{background:rgba(243,231,200,.9);border-radius:4px;padding:0 5px}
+.flag{font-size:13px;font-weight:800;padding:1px 6px;border-radius:4px;color:#fff}.flag.f0{background:#9a6c0c}.flag.f1{background:var(--red)}
+.claim{border:0;border-radius:6px;background:#d8c38c;color:var(--pink);font-size:13px;font-weight:800;padding:6px 8px;min-height:32px}
+.claim.hot{background:var(--gold);box-shadow:0 0 0 2px #fff3c4,0 0 12px var(--gold)}
+.wx{border:0;border-radius:4px;background:#cfdbe2;color:#22333e;font-size:13px;font-weight:700;padding:1px 6px}
+</style>
+<div class="aihand" id="aihand"></div>
+<div class="boardwrap"><div class="board" id="board"></div></div>
+
+<style>
+.bar{max-width:1240px;margin:8px auto 0;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;min-height:60px;text-align:center}
+.bar .big{font:400 28px/1.1 'Pirata One',serif;color:var(--gold)}
+.bar .warn{color:#ffb4a4}.bar .hint{color:var(--gold)}.think{color:var(--mut);font-style:italic}
+.msg{max-width:900px;margin:0 auto;padding:0 16px;text-align:center;color:#ffd9a0;min-height:24px}
+.hand{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px 10px 18px}
+.card{width:88px;height:126px;border-radius:9px;background:var(--par);color:var(--pink);border:2px solid #c9b27a;display:flex;flex-direction:column;align-items:center;padding:0 0 6px;overflow:hidden;transition:transform .15s;box-shadow:0 3px 8px rgba(0,0,0,.45)}
+.card .num{width:100%;background:var(--c);color:var(--f);font:400 40px/1.25 'Pirata One',serif}
+.card .nm{font-size:13px;font-weight:800;line-height:1.15;padding:6px 4px 0}
+.card .hs{font-size:13px;color:#6f6040;margin-top:auto}
+.card .ini{font:400 46px/1.15 'Pirata One',serif;color:#a3241a}
+.card.sel{transform:translateY(-10px);border-color:var(--gold);box-shadow:0 0 0 3px var(--gold),0 8px 14px rgba(0,0,0,.5)}
+.card.art{position:relative;padding:0;background:center/cover no-repeat}
+.card.art .num{position:absolute;top:4px;left:4px;width:22px;height:25px;font-size:17px;line-height:25px;border-radius:4px;border:1px solid rgba(0,0,0,.45);box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.card.art .nm,.card.art .hs{display:none}
+.card.tart{padding:0;background:center/cover no-repeat}.card.tart>span{display:none}
+.card.pick{border-color:#7fc3e8;box-shadow:0 0 0 3px #7fc3e8}
+@media(max-width:600px){.card{width:72px;height:108px}.card .num{font-size:32px}.card .ini{font-size:36px}}
+.forms{max-width:1240px;margin:0 auto 10px;padding:6px 16px;display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;cursor:zoom-in}
+.fm{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.24);border-radius:8px;padding:4px 10px}
+.fm b{font:400 19px/1 'Pirata One',serif;color:var(--gold)}.fm small{color:var(--mut);font-size:13px}
+.fm .ch{display:inline-flex;gap:2px}
+.shd{display:inline-flex;align-items:center;justify-content:center;width:24px;height:28px;background:var(--c);color:var(--f);font-weight:800;font-size:14px;clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%);padding-bottom:4px}
+.forms img{max-height:240px;border-radius:8px;display:block}
+body.land .forms{order:3;flex:none;flex-direction:column;flex-wrap:nowrap;gap:2px;padding:2px 6px;margin:0}
+body.land .fm{padding:1px 5px;gap:4px}body.land .fm b{font-size:13px;width:64px}body.land .fm small{display:none}
+body.land .forms .shd{width:15px;height:15px;font-size:10px;padding-bottom:2px}
+body.land .forms img{max-height:84px}
+@media (min-width:1000px){body:not(.land):not(.rot) .forms{position:fixed;right:12px;bottom:12px;z-index:5;flex-direction:column;flex-wrap:nowrap;gap:3px;padding:8px;margin:0;background:rgba(12,26,19,.92);border:1px solid rgba(230,180,58,.4);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+body:not(.land):not(.rot) .fm{padding:2px 8px}body:not(.land):not(.rot) .fm b{width:96px}body:not(.land):not(.rot) .forms .fm small{display:none}body:not(.land):not(.rot) .forms img{max-height:210px}}
+</style>
+<div class="bar" id="bar"></div>
+<div class="msg" id="msg"></div>
+<div class="hand" id="hand"></div>
+<div class="forms" id="forms" role="button" tabindex="0"></div>
+
+<style>
+.info{max-width:1240px;margin:0 auto;padding:12px 16px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.info section{background:rgba(0,0,0,.22);border-radius:12px;padding:14px 18px}
+.info h2{font:400 26px/1.1 'Pirata One',serif;color:var(--gold);margin:0 0 8px}
+.info ol,.info ul{padding-left:20px;margin:6px 0}.info li{margin:3px 0}
+.info p{margin:6px 0;color:var(--ink)}
+.legend li b{color:var(--gold)}
+.log{list-style:none;padding:0!important;max-height:300px;overflow:auto;font-size:15px;color:var(--mut)}
+.log li:first-child{color:var(--ink)}
+.disc{display:flex;flex-wrap:wrap;gap:4px}.disc .chip{height:26px;font-size:15px}
+.zoom{position:fixed;inset:0;z-index:40;background:rgba(6,14,10,.82);display:flex;align-items:center;justify-content:center;padding:16px}
+body.rot .zoom{position:absolute}
+.zoom[hidden]{display:none}
+.zbox{max-width:min(92vw,620px);width:100%;max-height:100%;overflow:auto;background:var(--par);color:var(--pink);border-radius:14px;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+body.rot .zbox{max-width:620px}
+.zbox img{display:block;width:100%;border-radius:10px;margin-bottom:10px}
+.zbox h3{font:400 30px/1.1 'Pirata One',serif;color:var(--wine);margin:0 0 6px}
+.zbox p{margin:4px 0;color:var(--pink)}.zbox ul{margin:6px 0;padding-left:20px}
+.zbox .btn{margin-top:10px;width:100%}
+.zbox .fm{background:#e8dab3;margin:4px 0}.zbox .fm b{color:var(--wine);width:110px}.zbox .fm small{color:#5e4d2e}
+body.land .zoom{padding:8px}
+body.land .zbox{max-width:none;max-height:calc(var(--ah,100vh) - 16px);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:4px 14px;align-items:start}
+body.land .zbox img{grid-row:1/5;max-height:calc(var(--ah,100vh) - 44px);object-fit:contain;margin:0}
+body.land .zbox h3{font-size:24px}body.land .zbox p,body.land .zbox li{font-size:14px}body.land .zbox .btn{margin-top:4px;min-height:36px}
+</style>
+<div class="info">
+  <section><h2 data-t="rulesH"></h2><div data-th="rules"></div></section>
+  <section><h2 data-t="fieldsH"></h2><ul class="legend" id="legend"></ul></section>
+  <section><h2 data-t="logH"></h2><ul class="log" id="log"></ul><h2 style="font-size:20px;margin-top:12px" data-t="discH"></h2><div class="disc" id="disc"></div></section>
+</div>
+<div class="zoom" id="zoom" hidden></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const HEX=[['#d9a520','#2a1d05'],['#b3261e','#fff'],['#2457a6','#fff'],['#2e7a3b','#fff'],['#6a2c8e','#fff'],['#24201d','#f2e9d3']];
+const TAC={KE:{k:'morale',s:'♛'},KF:{k:'morale',s:'♛'},MER:{k:'morale',s:'8'},SUP:{k:'morale',s:'1–3'},FOG:{k:'weather'},MUD:{k:'weather'},SCO:{k:'guile'},RED:{k:'guile'},DES:{k:'guile'},TRA:{k:'guile'}};
+
+/* ---------- textos ---------- */
+const KDpt='Joga-se como qualquer tropa: a cor e o valor definem-se quando o campo é resolvido. Cada jogador só pode jogar um Rei por partida.';
+const KDen='Play as any troop card: its colour and value are defined when the battlefield is resolved. Each player may play only one King per game.';
+const I18N={
+pt:{
+ cols:['Ouro','Vermelho','Azul','Verde','Púrpura','Negro'],
+ units:['','Tamboreiros','Arqueiros','Besteiros','Piqueiros','Infantaria Ligeira','Infantaria Pesada','Cavalaria Ligeira','Cavalaria Pesada','Porta-estandarte','Guarda Real'],
+ tac:{KE:['Rei de Inglaterra',KDpt],KF:['Rei de França',KDpt],
+  MER:['Cavalaria Mercenária','Joga-se como uma tropa de valor 8; a cor define-se quando o campo é resolvido.'],
+  SUP:['Tropas de Apoio','Joga-se como uma tropa de valor 1, 2 ou 3 e de qualquer cor, definidos quando o campo é resolvido.'],
+  FOG:['Nevoeiro','Coloca-se num campo não reivindicado. Anula as formações: ganha a maior soma de valores.'],
+  MUD:['Lama','Coloca-se num campo não reivindicado, que passa a exigir formações alargadas de 4 cartas de cada lado.'],
+  SCO:['Batedor','Compra 3 cartas no total, de qualquer dos baralhos; depois devolve 2 cartas da mão ao topo dos respetivos baralhos.'],
+  RED:['Redistribuir','Escolhe uma carta tua junto a um campo não reivindicado e move-a para um espaço livre do teu lado, ou descarta-a.'],
+  DES:['Desertor','Escolhe uma carta de tropa ou tática do lado adversário de um campo não reivindicado e descarta-a.'],
+  TRA:['Traidor','Escolhe uma tropa do lado adversário de um campo não reivindicado e coloca-a num espaço livre do teu lado.']},
+ kn:{morale:'Moral',weather:'Clima',guile:'Astúcia'},
+ ter:{CAS:['Castelo','Tu és o atacante: jogas mais uma carta do que o defensor (4 contra 3) e a tua carta mais alta é ignorada.'],
+  FOR:['Fortaleza','A IA é a atacante: joga mais uma carta do que tu (4 contra 3) e a carta mais alta dela é ignorada.'],
+  TOW:['Vila','Vale por dois campos, mas não conta como adjacente a nenhum outro campo.'],
+  RIV:['Rio','Exige formações alargadas de 4 cartas.'],
+  FIE:['Campos','Ao reivindicar: compras 3 tropas e devolves 2 cartas da mão ao topo do baralho.'],
+  WOO:['Bosque','As formações não contam: ganha a maior soma de valores.'],
+  WAT:['Torre de Vigia','Ao reivindicar: removes uma tropa adversária de um campo adjacente não reivindicado.'],
+  MAR:['Pântanos','Ao reivindicar: descartas uma das tuas tropas de um campo não reivindicado.'],
+  HIL:['Colinas','Valores invertidos: as cartas baixas vencem as altas.'],
+  PLA:['Campo','Sem regras especiais.']},
+ fn:['Refrega','Escaramuça','Coluna','Quadrado','Cunha'],
+ fd:['qualquer outra: conta a soma','valores seguidos','mesma cor','mesmo valor','mesma cor, valores seguidos'],
+ s:{
+  menuNew:'Novo jogo',menuCont:'Continuar',menuSet:'Definições',menuSub:'Para um jogador contra a IA',back:'Voltar',menu:'Menu',
+  setGame:'Jogo',optTer:'Variante de terreno',optAdv:'Regra avançada: só se reivindica no início da vez',optNote:'As opções de jogo aplicam-se ao próximo jogo.',
+  setLang:'Idioma',setArt:'Ilustrações',
+  artP:'Carrega a folha de cada tipo de carta: o jogo encontra as margens entre as cartas e recorta-as todas. As imagens ficam só neste navegador.',
+  upTer:'Terrenos',upTac:'Cartas de efeitos',upTroop:'Soldados',upHelp:'Formações',upBg:'Fundo do menu',
+  upTerT:'Folha 3 × 3: Castelo, Vila, Fortaleza / Rio, Campos, Bosque / Torre, Pântanos, Colinas',
+  upTacT:'Folha 5 × 2: Rei Ing., Rei Fr., Traidor, Batedor, Lama / Nevoeiro, Redistribuir, Mercenária, Apoio, Desertor',
+  upTroopT:'Folha 5 × 2: tropas de 1 a 10',upHelpT:'Ajuda de formações, sempre à vista durante o jogo',upBgT:'Imagem de fundo do menu inicial',
+  dropB:'Ou carrega as folhas todas de uma vez',dropS:'Escolhe ou arrasta para aqui as folhas de cartas: o jogo reconhece cada uma.',
+  exp:'Exportar ilustrações',imp:'Importar ficheiro',clear:'Remover ilustrações das cartas',clearBg:'Remover fundo do menu',
+  rulesH:'Como se joga',fieldsH:'Campos desta partida',logH:'Crónica',discH:'Descartes',
+  rules:'<ol><li>Na tua vez, joga <b>uma</b> carta (tropa ou tática) do teu lado de um campo não reivindicado, e depois compra uma carta para voltar a ter 7.</li><li>Cada lado de um campo leva uma formação de 3 cartas (ou mais, em certos terrenos).</li><li>Formações, da mais forte para a mais fraca: <b>Cunha</b>, <b>Quadrado</b>, <b>Coluna</b>, <b>Escaramuça</b> e <b>Refrega</b>. Na mesma formação ganha a maior soma.</li><li>Antes de comprar, podes <b>reivindicar</b> um campo se a tua formação está completa e se prova que o adversário não a pode superar com as cartas ainda por ver. Os empates perdem-nos quem completou por último. O botão brilha quando a prova é válida.</li><li>Táticas: não podes jogar mais do que uma tática a mais do que o adversário, e cada jogador só joga um Rei.</li><li>Ganha quem reivindicar <b>3 campos adjacentes</b> ou <b>5 campos</b> no total.</li></ol>',
+  rotOn:'Jogar na horizontal',rotOff:'Sair da horizontal',formsAria:'Formações: toca para ampliar',
+  stOver:'Partida terminada',stAI:'Vez da IA',stMe:'A tua vez',
+  stFields:(a,b)=>`Campos: <b>${a}</b> teus · <b>${b}</b> da IA`,stDecks:(a,b)=>`Baralhos: <b>${a}</b> tropas · <b>${b}</b> táticas`,
+  stHand:(n,t)=>`Mão da IA: <b>${n}</b>${t?` (${t} tát.)`:''}`,stTac:(a,b)=>`Táticas jogadas: <b>${a}</b> tu · <b>${b}</b> IA`,
+  sum:'Soma',atkMe:'Atacas tu',atkAI:'Ataca a IA',worth2:'Vale 2',flag0:'Teu',flag1:'Da IA',claim:'Reivindicar',chK:'Rei',chM:'Merc.',chS:'Apoio',none:'Nenhum.',
+  desc:(u,v,c)=>`${u}, valor ${v}, cor ${c}.`,
+  win:'Vitória! A linha de batalha é tua.',lose:'Derrota: a IA venceu.',tie:'Empate.',newBtn:'Nova partida',
+  mSco:n=>`Batedor: compra mais ${n} carta(s).`,mScoR:n=>`Batedor: toca em ${n} carta(s) da mão para as devolver ao topo do baralho.`,mFie:n=>`Campos: toca em ${n} carta(s) da mão para as devolver ao topo do baralho.`,
+  mDes:'Desertor: escolhe uma carta destacada da IA para descartar.',mTra1:'Traidor: escolhe uma tropa destacada da IA.',mTra2:'Traidor: escolhe o campo onde a colocas.',mRed1:'Redistribuir: escolhe uma das tuas cartas.',mRed2:'Redistribuir: escolhe o campo de destino, ou descarta a carta.',mWat:'Torre de Vigia: escolhe uma tropa da IA num campo adjacente para remover.',mMar:'Pântanos: escolhe uma das tuas tropas num campo não reivindicado para descartar.',
+  troopB:'Tropa',tacB:'Tática',discard:'Descartar',cancel:'Cancelar',think:'A IA está a planear o próximo movimento…',
+  drawP:adv=>`Compra uma carta${adv?'':' (ainda podes reivindicar)'}:`,playB:n=>`Jogar ${n}`,tacLim:'Limite de táticas: já jogaste uma a mais do que a IA.',noTgt:'Sem alvo válido agora.',hint:'Toca num campo destacado.',oneKing:'Só podes jogar um Rei por partida.',noSpace:'Não há espaço livre.',
+  yourTurn:adv=>`A tua vez: escolhe uma carta da mão${adv?' (reivindica primeiro, se puderes)':''}.`,pass:'Passar',
+  cClaimed:'Este campo já foi reivindicado.',cInc:'A tua formação ainda não está completa.',cTie:'Empate: perde quem completou a formação por último.',cSup:'A formação adversária é superior.',cMany:'O adversário ainda tem cartas suficientes para te poder vencer neste campo.',cEx:l=>`Ainda não há prova: o adversário pode vencer, por exemplo com ${l}.`,
+  lPlay:(p,c,t)=>p?`A IA jogou ${c} em ${t}.`:`Jogaste ${c} em ${t}.`,lOver:c=>`Excesso de cartas: ${c} foi descartada.`,
+  lDes:(p,x,t)=>`${p?'A IA jogou':'Jogaste'} Desertor: ${x} foi descartada de ${t}.`,lTra:(p,x,a,b)=>`${p?'A IA jogou':'Jogaste'} Traidor: ${x} passou de ${a} para ${b}.`,
+  lRed:(p,x,t)=>`${p?'A IA jogou':'Jogaste'} Redistribuir: ${x} ${t?'foi para '+t:'foi descartada'}.`,
+  lClaim:(p,t)=>p?`A IA reivindicou ${t}.`:`Reivindicaste ${t}.`,lWon:p=>p?'A IA venceu a batalha.':'Venceste a batalha!',
+  lFie:(n,k)=>`A IA comprou ${n} tropas nos Campos e devolveu ${k}.`,lWat:(c,t)=>`Torre de Vigia: ${c} foi removida de ${t}.`,lMar:(p,c)=>`Pântanos: ${p?'a IA descartou':'descartaste'} ${c}.`,
+  lStale:'Ninguém consegue jogar: a partida termina pela contagem de campos.',lNew:p=>p?'Nova partida: a IA começa.':'Nova partida: começas tu.',
+  lSco:(n,k)=>`A IA jogou Batedor: comprou ${n} e devolveu ${k}.`,lScoMe:'Jogaste Batedor.',lPass:p=>p?'A IA passou.':'Passaste.',lRet:tr=>`Devolveste uma carta ao topo do baralho de ${tr?'tropas':'táticas'}.`,
+  zPer:(a,b)=>`Cartas por lado: tu <b>${a}</b> · IA <b>${b}</b>`,zMe:'Teu lado',zAI:'Lado da IA',zNone:'nenhuma carta',zWon:p=>p?'Conquistado pela IA.':'Conquistado por ti.',zWx:p=>p?'da IA':'tua',close:'Fechar',
+  fTitle:'Formações',fP:'Da mais forte para a mais fraca. Na mesma formação ganha a maior soma; num empate perde quem completou por último.',
+  gn:{troop:'Soldados',ter:'Terrenos',tac:'Cartas de efeitos',help:'Formações',bg:'Fundo do menu'},
+  aApplied:(l,ok)=>`Aplicadas: ${l}.`+(ok?' Ficam guardadas neste navegador.':' (Não foi possível guardá-las para a próxima visita: o espaço do navegador pode estar cheio.)'),
+  aBad:l=>` Não reconheci: ${l}. Usa o botão do tipo certo.`,aCut:'A preparar…',aRemoved:'Ilustrações das cartas removidas.',aBgRemoved:'Fundo do menu removido.',
+  eNA:'Exportar não está disponível nesta vista; podes sempre carregar as imagens diretamente no outro dispositivo.',eNote:'Para usar noutro dispositivo: exporta aqui e importa lá o ficheiro .json.',eEmpty:'Carrega primeiro as ilustrações para as poderes exportar.',
+  eOk:'Ficheiro exportado. No outro dispositivo, usa Importar ficheiro.',eDecl:'Exportação cancelada.',eRate:'Já há um pedido aberto; tenta de novo daqui a pouco.',eFail:'Não foi possível exportar aqui. Abre o jogo num navegador ou no computador e tenta de novo.',
+  iOk:(n,ok)=>`Importadas ${n} imagens.`+(ok?' Ficam guardadas neste navegador.':' (Não foi possível guardá-las para a próxima visita.)'),iBad:'Este ficheiro não é uma exportação de ilustrações do jogo.'
+ }},
+en:{
+ cols:['Gold','Red','Blue','Green','Purple','Black'],
+ units:['','Drummers','Archers','Crossbowmen','Pikemen','Light Infantry','Heavy Infantry','Light Cavalry','Heavy Cavalry','Bannerman','Kingsguard'],
+ tac:{KE:['King of England',KDen],KF:['King of France',KDen],
+  MER:['Cavalry Mercenary','Play like a troop card of value 8; its colour is defined when the battlefield is resolved.'],
+  SUP:['Support Troops','Play like a troop card of value 1, 2 or 3 in any colour, defined when the battlefield is resolved.'],
+  FOG:['Fog','Placed on an unclaimed battlefield. Formations are cancelled there: the highest total value wins.'],
+  MUD:['Mud','Placed on an unclaimed battlefield, which now requires extended formations of four cards on each side.'],
+  SCO:['Scout','Draw a total of three cards from either deck, then return any two cards from your hand to the top of their decks.'],
+  RED:['Redeploy','Choose one of your cards next to an unclaimed battlefield and move it to an empty slot on your side, or discard it.'],
+  DES:['Deserter','Choose any troop or tactics card on the opponent\'s side of an unclaimed battlefield and discard it.'],
+  TRA:['Traitor','Choose a troop on the opponent\'s side of an unclaimed battlefield and place it in an empty slot on your side.']},
+ kn:{morale:'Morale',weather:'Weather',guile:'Guile'},
+ ter:{CAS:['Castle','You are the attacker: you play one more card than the defender (4 against 3) and your highest card is ignored.'],
+  FOR:['Fortress','The AI is the attacker: it plays one more card than you (4 against 3) and its highest card is ignored.'],
+  TOW:['Town','Worth two battlefields, but not adjacent to any other battlefield.'],
+  RIV:['River','Requires extended formations of four cards.'],
+  FIE:['Fields','When claiming: draw three troop cards and return two cards from your hand to the top of the deck.'],
+  WOO:['Woodland','Formations are cancelled: the highest total value wins.'],
+  WAT:['Watchtower','When claiming: remove one enemy troop from an adjacent unclaimed battlefield.'],
+  MAR:['Marshes','When claiming: discard one of your troops from an unclaimed battlefield.'],
+  HIL:['Hills','Troop values are reversed: low cards beat high cards.'],
+  PLA:['Battlefield','No special rules.']},
+ fn:['Fray','Skirmish','Column','Square','Wedge'],
+ fd:['anything else: sum of values','consecutive values','same colour','same value','same colour, consecutive values'],
+ s:{
+  menuNew:'New game',menuCont:'Continue',menuSet:'Settings',menuSub:'Single player against the AI',back:'Back',menu:'Menu',
+  setGame:'Game',optTer:'Terrain variant',optAdv:'Advanced rule: claim only at the start of your turn',optNote:'Game options apply to the next game.',
+  setLang:'Language',setArt:'Illustrations',
+  artP:'Upload the sheet for each card type: the game finds the margins between the cards and cuts them all out. Images stay only in this browser.',
+  upTer:'Battlefields',upTac:'Tactics cards',upTroop:'Troops',upHelp:'Formations',upBg:'Menu background',
+  upTerT:'3 × 3 sheet: Castle, Town, Fortress / River, Fields, Woodland / Watchtower, Marshes, Hills',
+  upTacT:'5 × 2 sheet: King Eng., King Fr., Traitor, Scout, Mud / Fog, Redeploy, Mercenary, Support, Deserter',
+  upTroopT:'5 × 2 sheet: troops 1 to 10',upHelpT:'Formations aid, always visible while playing',upBgT:'Background image for the start menu',
+  dropB:'Or upload all the sheets at once',dropS:'Choose or drag the card sheets here: the game recognises each one.',
+  exp:'Export illustrations',imp:'Import file',clear:'Remove card illustrations',clearBg:'Remove menu background',
+  rulesH:'How to play',fieldsH:'Battlefields this game',logH:'Chronicle',discH:'Discards',
+  rules:'<ol><li>On your turn, play <b>one</b> card (troop or tactics) on your side of an unclaimed battlefield, then draw a card back up to 7.</li><li>Each side of a battlefield holds a formation of 3 cards (or more on some terrains).</li><li>Formations, strongest to weakest: <b>Wedge</b>, <b>Square</b>, <b>Column</b>, <b>Skirmish</b> and <b>Fray</b>. Within the same formation the higher total wins.</li><li>Before drawing, you may <b>claim</b> a battlefield if your formation is complete and it is proven that your opponent cannot beat it with the cards still unseen. Ties are lost by whoever completed last. The button glows when the proof holds.</li><li>Tactics: you may never play more than one tactics card more than your opponent, and each player plays only one King.</li><li>Claim <b>3 adjacent battlefields</b> or <b>5 battlefields</b> in total to win.</li></ol>',
+  rotOn:'Play in landscape',rotOff:'Leave landscape',formsAria:'Formations: tap to enlarge',
+  stOver:'Game over',stAI:'AI\'s turn',stMe:'Your turn',
+  stFields:(a,b)=>`Battlefields: <b>${a}</b> yours · <b>${b}</b> AI`,stDecks:(a,b)=>`Decks: <b>${a}</b> troops · <b>${b}</b> tactics`,
+  stHand:(n,t)=>`AI hand: <b>${n}</b>${t?` (${t} tac.)`:''}`,stTac:(a,b)=>`Tactics played: <b>${a}</b> you · <b>${b}</b> AI`,
+  sum:'Sum',atkMe:'You attack',atkAI:'AI attacks',worth2:'Worth 2',flag0:'Yours',flag1:'AI',claim:'Claim',chK:'King',chM:'Merc.',chS:'Supp.',none:'None.',
+  desc:(u,v,c)=>`${u}, value ${v}, ${c}.`,
+  win:'Victory! The battle line is yours.',lose:'Defeat: the AI won.',tie:'Draw.',newBtn:'New game',
+  mSco:n=>`Scout: draw ${n} more card(s).`,mScoR:n=>`Scout: tap ${n} card(s) in your hand to return them to the top of the deck.`,mFie:n=>`Fields: tap ${n} card(s) in your hand to return them to the top of the deck.`,
+  mDes:'Deserter: choose a highlighted AI card to discard.',mTra1:'Traitor: choose a highlighted AI troop.',mTra2:'Traitor: choose the battlefield to place it on.',mRed1:'Redeploy: choose one of your cards.',mRed2:'Redeploy: choose the destination, or discard the card.',mWat:'Watchtower: choose an AI troop on an adjacent battlefield to remove.',mMar:'Marshes: choose one of your troops on an unclaimed battlefield to discard.',
+  troopB:'Troop',tacB:'Tactics',discard:'Discard',cancel:'Cancel',think:'The AI is planning its next move…',
+  drawP:adv=>`Draw a card${adv?'':' (you can still claim)'}:`,playB:n=>`Play ${n}`,tacLim:'Tactics limit: you have already played one more than the AI.',noTgt:'No valid target right now.',hint:'Tap a highlighted battlefield.',oneKing:'You may play only one King per game.',noSpace:'No free slot.',
+  yourTurn:adv=>`Your turn: choose a card from your hand${adv?' (claim first, if you can)':''}.`,pass:'Pass',
+  cClaimed:'This battlefield has already been claimed.',cInc:'Your formation is not complete yet.',cTie:'Tie: whoever completed the formation last loses.',cSup:'The opposing formation is stronger.',cMany:'Your opponent still has enough cards to beat you here.',cEx:l=>`No proof yet: your opponent could still win, for example with ${l}.`,
+  lPlay:(p,c,t)=>p?`The AI played ${c} on ${t}.`:`You played ${c} on ${t}.`,lOver:c=>`Too many cards: ${c} was discarded.`,
+  lDes:(p,x,t)=>`${p?'The AI played':'You played'} Deserter: ${x} was discarded from ${t}.`,lTra:(p,x,a,b)=>`${p?'The AI played':'You played'} Traitor: ${x} moved from ${a} to ${b}.`,
+  lRed:(p,x,t)=>`${p?'The AI played':'You played'} Redeploy: ${x} ${t?'moved to '+t:'was discarded'}.`,
+  lClaim:(p,t)=>p?`The AI claimed ${t}.`:`You claimed ${t}.`,lWon:p=>p?'The AI won the battle.':'You won the battle!',
+  lFie:(n,k)=>`The AI drew ${n} troops at the Fields and returned ${k}.`,lWat:(c,t)=>`Watchtower: ${c} was removed from ${t}.`,lMar:(p,c)=>`Marshes: ${p?'the AI discarded':'you discarded'} ${c}.`,
+  lStale:'Nobody can play: the game ends on battlefield count.',lNew:p=>p?'New game: the AI starts.':'New game: you start.',
+  lSco:(n,k)=>`The AI played Scout: drew ${n} and returned ${k}.`,lScoMe:'You played Scout.',lPass:p=>p?'The AI passed.':'You passed.',lRet:tr=>`You returned a card to the top of the ${tr?'troop':'tactics'} deck.`,
+  zPer:(a,b)=>`Cards per side: you <b>${a}</b> · AI <b>${b}</b>`,zMe:'Your side',zAI:'AI side',zNone:'no cards',zWon:p=>p?'Claimed by the AI.':'Claimed by you.',zWx:p=>p?'AI\'s':'yours',close:'Close',
+  fTitle:'Formations',fP:'Strongest to weakest. Within the same formation the higher total wins; on a tie, whoever completed last loses.',
+  gn:{troop:'Troops',ter:'Battlefields',tac:'Tactics cards',help:'Formations',bg:'Menu background'},
+  aApplied:(l,ok)=>`Applied: ${l}.`+(ok?' Saved in this browser.':' (Could not save them for next time: browser storage may be full.)'),
+  aBad:l=>` Not recognised: ${l}. Use the button for the right type.`,aCut:'Preparing…',aRemoved:'Card illustrations removed.',aBgRemoved:'Menu background removed.',
+  eNA:'Export is not available in this view; you can always upload the images directly on the other device.',eNote:'To use on another device: export here and import the .json file there.',eEmpty:'Upload illustrations first to be able to export them.',
+  eOk:'File exported. On the other device, use Import file.',eDecl:'Export cancelled.',eRate:'A request is already open; try again shortly.',eFail:'Could not export here. Open the game in a browser or on a computer and try again.',
+  iOk:(n,ok)=>`Imported ${n} images.`+(ok?' Saved in this browser.':' (Could not save them for next time.)'),iBad:'This file is not an illustrations export from this game.'
+ }}};
+let LANG='pt';try{const l=localStorage.getItem('blm-lang');LANG=l==='en'||l==='pt'?l:(typeof navigator!=='undefined'&&/^en/i.test(navigator.language||'')?'en':'pt')}catch(e){}
+const L=()=>I18N[LANG],S=()=>I18N[LANG].s;
+const colN=c=>L().cols[c],unit=v=>L().units[v],tN=t=>L().tac[t][0],tD=t=>L().tac[t][1],terN=t=>L().ter[t][0],terD=t=>L().ter[t][1];
+
+/* ---------- ilustrações ---------- */
+let ALL=[],OPT={ter:true,adv:false},G,SEL=null,MODE=null,MEMO={},AUTO=false;
+const ORD={troop:[1,2,3,4,5,6,7,8,9,10],ter:['CAS','TOW','FOR','RIV','FIE','WOO','WAT','MAR','HIL'],tac:['KE','KF','TRA','SCO','MUD','FOG','RED','MER','SUP','DES']};
+const GRID={troop:[5,2],ter:[3,3],tac:[5,2]};
+const GROUPS=['troop','ter','tac','help','bg'];
+const blank=()=>({troop:{},ter:{},tac:{},help:{},bg:{}});
+let ART=blank();
+try{const s=localStorage.getItem('blm-art');if(s)ART=Object.assign(blank(),JSON.parse(s))}catch(e){}
+const saveArt=()=>{try{localStorage.setItem('blm-art',JSON.stringify(ART));return true}catch(e){return false}};
+const isPic=u=>typeof u==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u);
+const pic=(g,k)=>isPic(ART[g][k])?ART[g][k]:null;
+function loadImg(file){return new Promise((ok,no)=>{const url=URL.createObjectURL(file),im=new Image();
+ im.onload=()=>{URL.revokeObjectURL(url);ok(im)};im.onerror=()=>{URL.revokeObjectURL(url);no()};im.src=url})}
+function detect(im){const s=Math.min(1,600/im.naturalWidth),w=Math.round(im.naturalWidth*s),h=Math.round(im.naturalHeight*s);
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d');cx.drawImage(im,0,0,w,h);
+ const d=cx.getImageData(0,0,w,h).data,cw=new Float32Array(w),rw=new Float32Array(h);let dark=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,r=d[i],g=d[i+1],b=d[i+2];
+  if(Math.min(r,g,b)>235){cw[x]++;rw[y]++}if(.3*r+.59*g+.11*b<50)dark++}
+ const segs=(a,n,len)=>{const out=[];let st=null;for(let i=0;i<=len;i++){const gut=i===len||a[i]/n>.97;
+  if(!gut&&st===null)st=i;if(gut&&st!==null){if(i-st>len*.06)out.push([st,i]);st=null}}return out};
+ return{cols:segs(cw,h,w),rows:segs(rw,w,h),dark:dark/(w*h),s}}
+function guess(det){const c=det.cols.length,r=det.rows.length;
+ if(c===3&&r===3)return'ter';if(c===5&&r===2)return det.dark>.07?'troop':'tac';return null}
+function cut(im,g,det){const[cols,rows]=GRID[g],W=im.naturalWidth,H=im.naturalHeight,out={};
+ const fit=det&&det.cols.length===cols&&det.rows.length===rows;
+ ORD[g].forEach((k,n)=>{const c=n%cols,r=Math.floor(n/cols);let sx,sy,sw,sh;
+  if(fit){const[x0,x1]=det.cols[c],[y0,y1]=det.rows[r];sx=x0/det.s;sy=y0/det.s;sw=(x1-x0)/det.s;sh=(y1-y0)/det.s;
+   const ix=sw*.015,iy=sh*.015;sx+=ix;sy+=iy;sw-=2*ix;sh-=2*iy}
+  else{const cw=W/cols,ch=H/rows,ins=.035;sx=c*cw+cw*ins;sy=r*ch+ch*ins;sw=cw*(1-2*ins);sh=ch*(1-2*ins)}
+  const tw=Math.min(g==='ter'?720:320,Math.round(sw)),th=Math.round(sh*tw/sw),cv=document.createElement('canvas');cv.width=tw;cv.height=th;
+  cv.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,tw,th);out[k]=cv.toDataURL('image/jpeg',.82)});
+ return out}
+function shrink(im,mx,q){const k=Math.min(1,mx/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.round(im.naturalWidth*k),h=Math.round(im.naturalHeight*k),cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d');cx.fillStyle='#10201a';cx.fillRect(0,0,w,h);cx.drawImage(im,0,0,w,h);return cv.toDataURL('image/jpeg',q||.85)}
+async function addSheets(files,forced){const ok=[],bad=[],gn=S().gn;
+ for(const f of files){try{const im=await loadImg(f);
+   if(forced==='help'||forced==='bg'){ART[forced]={img:shrink(im,forced==='bg'?1800:900,forced==='bg'?.84:.85)};ok.push(gn[forced]);continue}
+   const det=detect(im),g=forced||guess(det);
+   if(!g){bad.push(f.name);continue}ART[g]=cut(im,g,det);ok.push(gn[g])}catch(e){bad.push(f.name)}}
+ let t='';if(ok.length)t+=S().aApplied(ok.join(', '),saveArt());
+ if(bad.length)t+=S().aBad(bad.join(', '));
+ $('artst').textContent=t.trim();artUI();render()}
+
+/* ---------- cartas ---------- */
+function mk(){ALL=[];let id=0;
+ for(let c=0;c<6;c++)for(let v=1;v<=10;v++)ALL.push({id:id++,k:'troop',c,v,o:[{c,v}]});
+ for(const t of Object.keys(TAC)){const o=[];
+  if(t==='KE'||t==='KF')for(let c=0;c<6;c++)for(let v=1;v<=10;v++)o.push({c,v});
+  else if(t==='MER')for(let c=0;c<6;c++)o.push({c,v:8});
+  else if(t==='SUP')for(let c=0;c<6;c++)for(let v=1;v<=3;v++)o.push({c,v});
+  ALL.push({id:id++,k:'tac',t,o})}}
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const kindOf=c=>c.k==='troop'?'troop':TAC[c.t].k;
+const cn=c=>c.k==='troop'?`${c.v} ${colN(c.c)}`:tN(c.t);
+const tn=i=>`${terN(G.bfs[i].ter)} (${i+1})`;
+const log=s=>{G.log.unshift(s);if(G.log.length>80)G.log.pop()};
+const rmHand=(p,c)=>{const h=G.hands[p];h.splice(h.indexOf(c),1)};
+const isAI=p=>p===1||AUTO;
+const mxv=o=>{let m=-1;for(const x of o)if(x.v>m)m=x.v;return m};
+
+/* ---------- regras ---------- */
+const hasW=(b,t)=>b.wx.some(w=>w.card.t===t);
+const isAtk=(b,p)=>(b.ter==='CAS'&&p===0)||(b.ter==='FOR'&&p===1);
+const req=(b,p)=>((b.ter==='RIV'||hasW(b,'MUD'))?4:3)+(isAtk(b,p)?1:0);
+const sumOnly=b=>b.ter==='WOO'||hasW(b,'FOG');
+const eff=(c,b)=>b.ter==='HIL'?c.o.map(x=>({c:x.c,v:11-x.v})):c.o;
+function mt(ol,ok){const n=ol.length;const f=(i,m)=>{if(i===n)return true;for(let j=0;j<n;j++)if(!(m>>j&1)&&ok(ol[i],j)&&f(i+1,m|1<<j))return true;return false};return f(0,0)}
+function bestC(cs,so){const n=cs.length;let s=0;for(const x of cs)s+=x.v;if(so)return s;
+ const vs=cs.map(x=>x.v).sort((a,b)=>a-b);let fl=true,sq=true,st=true;
+ for(let i=1;i<n;i++){if(cs[i].c!==cs[0].c)fl=false;if(vs[i]!==vs[0])sq=false;if(vs[i]!==vs[i-1]+1)st=false}
+ if(fl&&st)return 400+s;if(sq)return 300+s;if(fl)return 200+s;if(st)return 100+s;return s}
+function best(ol,so){const n=ol.length;
+ if(ol.every(o=>o.length===1))return bestC(ol.map(o=>o[0]),so);
+ let s0=0;for(const o of ol)s0+=mxv(o);if(so)return s0;
+ const tri=n*(n-1)/2;
+ for(let s=11-n;s>=1;s--)for(let c=0;c<6;c++)if(mt(ol,(o,j)=>o.some(x=>x.c===c&&x.v===s+j)))return 400+n*s+tri;
+ for(let v=10;v>=1;v--)if(ol.every(o=>o.some(x=>x.v===v)))return 300+n*v;
+ let cb=-1;for(let c=0;c<6;c++){let t=0,ok=true;for(const o of ol){let m=-1;for(const x of o)if(x.c===c&&x.v>m)m=x.v;if(m<0){ok=false;break}t+=m}if(ok&&t>cb)cb=t}
+ if(cb>=0)return 200+cb;
+ for(let s=11-n;s>=1;s--)if(mt(ol,(o,j)=>o.some(x=>x.v===s+j)))return 100+n*s+tri;
+ return s0}
+function sideScore(b,p,cards){const ol=cards.map(c=>eff(c,b)),so=sumOnly(b);
+ if(!isAtk(b,p))return best(ol,so);
+ let r=-1;for(let i=0;i<ol.length;i++){const M=mxv(ol[i]);const rest=[];let ok=true;
+  for(let j=0;j<ol.length;j++)if(j!==i){const f=ol[j].filter(x=>x.v<=M);if(!f.length){ok=false;break}rest.push(f)}
+  if(ok){const s=best(rest,so);if(s>r)r=s}}
+ return r}
+function lbl(b,s){if(sumOnly(b))return`${S().sum} ${s}`;const f=L().fn[Math.floor(s/100)]||L().fn[0];return b.ter==='HIL'?f:`${f} ${s%100}`}
+function boardIds(){const s=new Set();for(const b of G.bfs){for(const sd of b.side)for(const c of sd)s.add(c.id);for(const w of b.wx)s.add(w.card.id)}for(const c of G.disc)s.add(c.id);return s}
+function hidden(excl){const s=boardIds();if(excl)for(const c of excl)s.add(c.id);return ALL.filter(c=>c.k==='troop'&&!s.has(c.id))}
+function nCk(n,k){let r=1;for(let i=0;i<k;i++)r=r*(n-i)/(i+1);return r}
+function claimCheck(p,i){const b=G.bfs[i],s=S();if(b.owner!==null)return{ok:false,why:s.cClaimed};
+ const me=b.side[p],o=1-p;if(me.length<req(b,p))return{ok:false,why:s.cInc};
+ const ms=sideScore(b,p,me),oc=b.side[o],k=req(b,o)-oc.length;
+ if(k<=0){const os=sideScore(b,o,oc);
+  if(ms>os||(ms===os&&b.last[o]>b.last[p]))return{ok:true};
+  return{ok:false,why:ms===os?s.cTie:s.cSup}}
+ const pool=hidden().sort((a,c)=>c.v-a.v);if(pool.length<k)return{ok:true};
+ const pseudo={o:pool.map(c=>c.o[0])};
+ if(sideScore(b,o,oc.concat(Array(k).fill(pseudo)))<=ms)return{ok:true};
+ if(nCk(pool.length,k)>300000)return{ok:false,why:s.cMany};
+ const cur=[];let ex=null;
+ const rec=st=>{if(cur.length===k){if(sideScore(b,o,oc.concat(cur))>ms){ex=cur.slice();return true}return false}
+  for(let j=st;j<=pool.length-(k-cur.length);j++){cur.push(pool[j]);if(rec(j+1))return true;cur.pop()}return false};
+ if(rec(0))return{ok:false,why:s.cEx(ex.map(cn).join(', '))};
+ return{ok:true}}
+function memoClaim(p,i){const key=`${G.clock}|${G.disc.length}|${p}|${i}`;if(!(key in MEMO)){MEMO={...MEMO,[key]:claimCheck(p,i).ok}}return MEMO[key]}
+const score=p=>G.bfs.reduce((a,b)=>a+(b.owner===p?(b.ter==='TOW'?2:1):0),0);
+function won(p){let t=0,run=0;for(const b of G.bfs){if(b.owner===p){t+=b.ter==='TOW'?2:1;if(b.ter==='TOW')run=0;else if(++run>=3)return true}else run=0}return t>=5}
+const canTac=p=>G.tU[p]<=G.tU[1-p];
+function legalTargets(p,c){const k=kindOf(c);
+ if(k!=='troop'){if(!canTac(p))return null;if((c.t==='KE'||c.t==='KF')&&G.king[p])return null}
+ const open=[];G.bfs.forEach((b,i)=>{if(b.owner===null)open.push(i)});
+ if(k==='troop'||k==='morale')return open.filter(i=>G.bfs[i].side[p].length<req(G.bfs[i],p));
+ return open}
+function guileOk(p,t){const open=G.bfs.filter(b=>b.owner===null),o=1-p;
+ if(t==='SCO')return G.deck.length+G.tdeck.length>0;
+ if(t==='RED')return open.some(b=>b.side[p].length||b.wx.some(w=>w.p===p));
+ if(t==='DES')return open.some(b=>b.side[o].length||b.wx.some(w=>w.p===o));
+ if(t==='TRA')return open.some(b=>b.side[o].some(c=>c.k==='troop'))&&open.some(b=>b.side[p].length<req(b,p));
+ return false}
+const canPlayTroop=p=>G.hands[p].some(c=>c.k==='troop')&&G.bfs.some(b=>b.owner===null&&b.side[p].length<req(b,p));
+const canClaimNow=p=>G.turn===p&&G.over===null&&!MODE&&(G.phase==='play'||G.phase==='draw')&&(!OPT.adv||!G.played);
+
+/* ---------- ações ---------- */
+function draw(p,w){const d=w==='t'?G.tdeck:G.deck;if(!d.length)return null;const c=d.pop();G.hands[p].push(c);return c}
+function retCard(p,c){rmHand(p,c);(c.k==='troop'?G.deck:G.tdeck).push(c)}
+function discardFrom(i,p,x){const c=G.bfs[i].side[p].splice(x,1)[0];G.disc.push(c);G.clock++;return c}
+function fixOverflow(b){for(const p of[0,1])while(b.side[p].length>req(b,p)){let mi=0;b.side[p].forEach((c,j)=>{if(mxv(c.o)<mxv(b.side[p][mi].o))mi=j});const c=b.side[p].splice(mi,1)[0];G.disc.push(c);log(S().lOver(cn(c)))}}
+function playOn(p,c,i){const b=G.bfs[i],k=kindOf(c);rmHand(p,c);
+ if(k!=='troop'){G.tU[p]++;if(c.t==='KE'||c.t==='KF')G.king[p]=true}
+ G.clock++;
+ if(k==='weather')b.wx.push({card:c,p});else{b.side[p].push(c);b.last[p]=G.clock}
+ log(S().lPlay(p,cn(c),tn(i)))}
+function commitGuile(p,c){rmHand(p,c);G.tU[p]++;G.disc.push(c);G.clock++}
+function doDes(p,c,t){commitGuile(p,c);const b=G.bfs[t.i];const x=t.w?b.wx.splice(t.idx,1)[0].card:b.side[1-p].splice(t.idx,1)[0];G.disc.push(x);fixOverflow(b);log(S().lDes(p,cn(x),tn(t.i)))}
+function doTra(p,c,f,j){commitGuile(p,c);const x=G.bfs[f.i].side[1-p].splice(f.idx,1)[0];G.bfs[j].side[p].push(x);G.bfs[j].last[p]=++G.clock;log(S().lTra(p,cn(x),tn(f.i),tn(j)))}
+function doRed(p,c,f,j){commitGuile(p,c);const b=G.bfs[f.i];let x;
+ if(f.w){const w=b.wx.splice(f.idx,1)[0];x=w.card;if(j===null)G.disc.push(x);else G.bfs[j].wx.push(w)}
+ else{x=b.side[p].splice(f.idx,1)[0];if(j===null)G.disc.push(x);else{G.bfs[j].side[p].push(x);G.bfs[j].last[p]=++G.clock}}
+ fixOverflow(b);log(S().lRed(p,cn(x),j===null?null:tn(j)))}
+function claim(p,i){const b=G.bfs[i];b.owner=p;G.clock++;log(S().lClaim(p,tn(i)));
+ if(won(p)){G.over=p;G.phase='over';log(S().lWon(p));return true}
+ if(b.ter==='FIE')fields(p);if(b.ter==='WAT')watch(p,i);if(b.ter==='MAR')marsh(p);
+ return false}
+function fields(p){let n=0;for(let k=0;k<3;k++)if(draw(p,'d'))n++;const need=Math.min(2,n);if(!need)return;
+ if(isAI(p)){G.hands[p].filter(c=>c.k==='troop').sort((a,b)=>a.v-b.v).slice(0,need).forEach(c=>retCard(p,c));log(S().lFie(n,need))}
+ else MODE={m:'fie',need}}
+function watch(p,i){const adj=[i-1,i+1].filter(j=>j>=0&&j<9&&G.bfs[j].owner===null&&G.bfs[j].ter!=='TOW');const ts=[];
+ adj.forEach(j=>G.bfs[j].side[1-p].forEach((c,x)=>ts.push({j,x,c})));if(!ts.length)return;
+ if(isAI(p)){const t=ts.sort((a,b)=>mxv(b.c.o)-mxv(a.c.o))[0];discardFrom(t.j,1-p,t.x);log(S().lWat(cn(t.c),tn(t.j)))}
+ else MODE={m:'wat',adj}}
+function marsh(p){const ts=[];G.bfs.forEach((b,j)=>{if(b.owner===null)b.side[p].forEach((c,x)=>ts.push({j,x,c}))});if(!ts.length)return;
+ if(isAI(p)){const t=ts.sort((a,b)=>mxv(a.c.o)-mxv(b.c.o))[0];discardFrom(t.j,p,t.x);log(S().lMar(1,cn(t.c)))}
+ else MODE={m:'mar'}}
+function stale(){if(G.passes>=4){const a=score(0),b=score(1);G.over=a>b?0:b>a?1:'tie';G.phase='over';log(S().lStale);return true}return false}
+function endTurn(){if(G.over!==null)return render();G.turn=1-G.turn;G.phase='play';G.played=false;SEL=null;MODE=null;render();
+ if(G.turn===1||AUTO)setTimeout(()=>aiTurn(G.turn),AUTO?0:650)}
+function afterPlay(){G.played=true;G.passes=0;SEL=null;G.msg='';
+ if(G.hands[0].length<7&&(G.deck.length||G.tdeck.length))G.phase='draw';else endTurn()}
+
+/* ---------- IA ---------- */
+const vclone=b=>({ter:b.ter,owner:null,side:[b.side[0].slice(),b.side[1].slice()],wx:b.wx.slice(),last:b.last.slice()});
+function mc(b,p,mine,opp,N){if(b.owner!==null)return b.owner===p?1:0;const o=1-p;
+ const kM=req(b,p)-b.side[p].length,kO=req(b,o)-b.side[o].length;
+ if(kM<=0&&kO<=0){const a=sideScore(b,p,b.side[p]),c=sideScore(b,o,b.side[o]);return a>c?1:a<c?0:(b.last[p]>b.last[o]?0:1)}
+ const pa=mine.concat(mine,opp);let w=0;
+ for(let n=0;n<N;n++){const used=new Set();
+  const pick=(arr,k)=>{const r=[];let t=0;while(r.length<k&&t<300){t++;const c=arr[Math.random()*arr.length|0];if(c&&!used.has(c.id)){used.add(c.id);r.push(c)}}return r.length<k?null:r};
+  const A=kM>0?pick(pa,kM):[],B=kO>0?pick(opp,kO):[];
+  if(!A&&!B){w+=.5;continue}if(!A)continue;if(!B){w++;continue}
+  const a=sideScore(b,p,b.side[p].concat(A)),c=sideScore(b,o,b.side[o].concat(B));w+=a>c?1:a<c?0:.5}
+ return w/N}
+function aiClaims(p){if(OPT.adv&&G.played)return false;
+ for(let i=0;i<9;i++){const b=G.bfs[i];if(b.owner===null&&b.side[p].length>=req(b,p)&&claimCheck(p,i).ok){if(claim(p,i))return true}}
+ return false}
+function aiChoose(p){const h=G.hands[p],o=1-p,hid=hidden(h),N=40;
+ const myT=c=>h.filter(x=>x!==c&&x.k==='troop');
+ const wt=i=>{const b=G.bfs[i];if(b.ter==='TOW')return 2;let w=1;for(const j of[i-1,i+1])if(j>=0&&j<9&&G.bfs[j].owner!==null&&G.bfs[j].ter!=='TOW')w+=.35;return w};
+ const base=G.bfs.map(b=>mc(b,p,myT(null),hid,N));
+ let bv=-1e9,bm=null;const cand=(v,f)=>{if(v>bv){bv=v;bm=f}};
+ const open=[];G.bfs.forEach((b,i)=>{if(b.owner===null)open.push(i)});
+ for(const c of h){const k=kindOf(c);
+  if(k==='troop'||k==='morale'){const tg=legalTargets(p,c);if(!tg)continue;
+   for(const i of tg){const vb=vclone(G.bfs[i]);vb.side[p].push(c);vb.last[p]=G.clock+1;
+    const v=(mc(vb,p,myT(c),hid,N)-base[i])*wt(i)-(k==='morale'?.16:c.v*.004);
+    if(k==='troop'||v>.05)cand(v,()=>playOn(p,c,i))}}
+  else if(!canTac(p))continue;
+  else if(k==='weather'){for(const i of open){const vb=vclone(G.bfs[i]);vb.wx.push({card:c,p});const v=(mc(vb,p,myT(null),hid,N)-base[i])*wt(i)-.18;if(v>.05)cand(v,()=>playOn(p,c,i))}}
+  else if(c.t==='DES'){for(const i of open){const b=G.bfs[i];
+    b.side[o].forEach((x,idx)=>{const vb=vclone(b);vb.side[o].splice(idx,1);const v=(mc(vb,p,myT(null),hid,N)-base[i])*wt(i)-.15;if(v>.05)cand(v,()=>doDes(p,c,{i,w:false,idx}))});
+    b.wx.forEach((w,idx)=>{if(w.p!==o)return;const vb=vclone(b);vb.wx.splice(idx,1);const v=(mc(vb,p,myT(null),hid,N)-base[i])*wt(i)-.15;if(v>.05)cand(v,()=>doDes(p,c,{i,w:true,idx}))})}}
+  else if(c.t==='TRA'&&guileOk(p,'TRA')){for(const i of open){const b=G.bfs[i];
+    b.side[o].forEach((x,idx)=>{if(x.k!=='troop')return;const v1=vclone(b);v1.side[o].splice(idx,1);const d1=(mc(v1,p,myT(null),hid,24)-base[i])*wt(i);
+     for(const j of open){const bj=j===i?v1:vclone(G.bfs[j]);if(bj.side[p].length>=req(bj,p))continue;const v2=j===i?vclone(v1):vclone(bj);v2.side[p].push(x);
+      const d2=j===i?(mc(v2,p,myT(null),hid,24)-base[i])*wt(i):d1+(mc(v2,p,myT(null),hid,24)-base[j])*wt(j);const v=d2-.15;if(v>.05)cand(v,()=>doTra(p,c,{i,idx},j))}})}}
+  else if(c.t==='SCO'&&guileOk(p,'SCO')){cand(-.6,()=>aiScout(p,c))}}
+ return bm}
+function aiScout(p,c){commitGuile(p,c);let n=0;for(let k=0;k<3;k++){if(draw(p,G.deck.length?'d':'t'))n++}
+ const need=Math.min(2,n);const h=G.hands[p];const srt=h.slice().sort((a,b)=>(a.k==='troop'?a.v:5)-(b.k==='troop'?b.v:5));srt.slice(0,need).forEach(x=>retCard(p,x));
+ log(S().lSco(n,need))}
+function aiTurn(p){if(G.over!==null||G.turn!==p)return;
+ if(aiClaims(p))return render();
+ const mv=aiChoose(p);
+ if(mv){mv();G.passes=0}else{G.passes++;log(S().lPass(p));if(stale())return render()}
+ G.played=true;
+ if(!OPT.adv&&aiClaims(p))return render();
+ const h=G.hands[p];if(h.length<7&&(G.deck.length||G.tdeck.length)){const nt=h.filter(c=>c.k!=='troop').length;
+  const wantT=G.tdeck.length&&(!G.deck.length||(nt<1&&Math.random()<.35));draw(p,wantT?'t':'d')}
+ endTurn()}
+
+/* ---------- jogo ---------- */
+function newGame(){mk();MEMO={};
+ const tr=shuf(ALL.filter(c=>c.k==='troop')),ta=shuf(ALL.filter(c=>c.k==='tac'));
+ const ters=OPT.ter?shuf(['CAS','FOR','TOW','RIV','FIE','WOO','WAT','MAR','HIL']):Array(9).fill('PLA');
+ G={deck:tr,tdeck:ta,hands:[[],[]],bfs:ters.map(t=>({ter:t,side:[[],[]],wx:[],last:[0,0],owner:null})),disc:[],tU:[0,0],king:[false,false],turn:Math.random()<.5?0:1,phase:'play',played:false,clock:0,log:[],passes:0,over:null,msg:''};
+ for(let i=0;i<7;i++){G.hands[0].push(G.deck.pop());G.hands[1].push(G.deck.pop())}
+ SEL=null;MODE=null;log(S().lNew(G.turn));render();
+ if(G.turn===1||AUTO)setTimeout(()=>aiTurn(G.turn),AUTO?0:800)}
+
+/* ---------- interface ---------- */
+function targets(){const T={bfs:new Set(),keys:new Set()};if(G.over!==null||AUTO)return T;const p=0,o=1;
+ const each=fn=>G.bfs.forEach((b,i)=>{if(b.owner===null)fn(b,i)});
+ if(MODE){const m=MODE.m;
+  if(m==='des')each((b,i)=>{b.side[o].forEach((c,x)=>T.keys.add(`${i}:s:${o}:${x}`));b.wx.forEach((w,x)=>{if(w.p===o)T.keys.add(`${i}:w:${x}`)})});
+  if(m==='tra1')each((b,i)=>b.side[o].forEach((c,x)=>{if(c.k==='troop')T.keys.add(`${i}:s:${o}:${x}`)}));
+  if(m==='tra2')each((b,i)=>{if(b.side[p].length<req(b,p))T.bfs.add(i)});
+  if(m==='red1')each((b,i)=>{b.side[p].forEach((c,x)=>T.keys.add(`${i}:s:${p}:${x}`));b.wx.forEach((w,x)=>{if(w.p===p)T.keys.add(`${i}:w:${x}`)})});
+  if(m==='red2')each((b,i)=>{if(i!==MODE.from.i&&(MODE.from.w||b.side[p].length<req(b,p)))T.bfs.add(i)});
+  if(m==='wat')MODE.adj.forEach(j=>{if(G.bfs[j].owner===null)G.bfs[j].side[o].forEach((c,x)=>T.keys.add(`${j}:s:${o}:${x}`))});
+  if(m==='mar')each((b,i)=>b.side[p].forEach((c,x)=>T.keys.add(`${i}:s:${p}:${x}`)));
+  return T}
+ if(G.turn===0&&SEL!==null&&G.phase==='play'){const c=G.hands[0][SEL];if(c&&kindOf(c)!=='guile'){const tg=legalTargets(0,c);if(tg)tg.forEach(i=>T.bfs.add(i))}}
+ return T}
+function chip(c,key,cls){const s=S();
+ if(c.k==='troop'){const[hx,fg]=HEX[c.c],nm=colN(c.c),im=pic('troop',c.v),ti=`${c.v} ${nm} · ${unit(c.v)}`;
+  if(im)return`<button class="chip mc ${cls}" data-key="${key}" style="--c:${hx};--f:${fg};background-image:url('${im}')" title="${ti}" aria-label="${c.v} ${nm}"><b class="nb">${c.v}</b></button>`;
+  return`<button class="chip ${cls}" data-key="${key}" style="--c:${hx};--f:${fg}" title="${ti}" aria-label="${c.v} ${nm}">${c.v}</button>`}
+ const sm=c.t==='MER'?s.chM:c.t==='SUP'?s.chS:s.chK;
+ return`<button class="chip tac ${cls}" data-key="${key}" title="${tN(c.t)}: ${tD(c.t)}">${TAC[c.t].s}<small>${sm}</small></button>`}
+function zoneHTML(b,i,p,T){let s='';b.side[p].forEach((c,x)=>{const k=`${i}:s:${p}:${x}`;s+=chip(c,k,(T.keys.has(k)?'tg ':'')+(x===b.side[p].length-1?'lst':''))});
+ const n=b.owner===null?req(b,p):b.side[p].length;for(let k=b.side[p].length;k<n;k++)s+='<span class="slot"></span>';
+ return`<div class="zone z${p} ${p===0&&T.bfs.has(i)?'tgt':''}" data-bf="${i}" style="grid-column:${i+1};grid-row:${p?1:3}">${s}</div>`}
+function fieldHTML(b,i,T){const s=S();
+ const tag=b.ter==='CAS'?`<span class="tag">${s.atkMe}</span>`:b.ter==='FOR'?`<span class="tag">${s.atkAI}</span>`:b.ter==='TOW'?`<span class="tag">${s.worth2}</span>`:'';
+ const wx=p=>b.wx.map((w,x)=>w.p===p?`<button class="wx ${T.keys.has(`${i}:w:${x}`)?'tg':''}" data-key="${i}:w:${x}" title="${tD(w.card.t)}">${tN(w.card.t)}</button>`:'').join('');
+ const sc=p=>b.side[p].length>=req(b,p)?`<em>${lbl(b,sideScore(b,p,b.side[p]))}</em>`:'';
+ let foot='';
+ if(b.owner!==null)foot=`<span class="flag f${b.owner}">${b.owner?s.flag1:s.flag0}</span>`;
+ else if(b.side[0].length>=req(b,0)&&canClaimNow(0)&&!AUTO)foot=`<button class="claim ${memoClaim(0,i)?'hot':''}" data-claim="${i}">${s.claim}</button>`;
+ const im=pic('ter',b.ter);const bg=im?`;background-image:url('${im}')`:'';
+ return`<div class="field o${b.owner} ${im?'art':''} ${T.bfs.has(i)?'tgt':''}" data-bf="${i}" title="${terD(b.ter)}" style="grid-column:${i+1};grid-row:2${bg}">${wx(1)}${sc(1)}<span class="no">${i+1}</span><strong>${terN(b.ter)}</strong>${tag}${sc(0)}${wx(0)}${foot}</div>`}
+function hcard(c,h){const cls=SEL===h?'sel':(MODE&&(MODE.m==='fie'||MODE.m==='scoR'))?'pick':'';
+ if(c.k==='troop'){const[hx,fg]=HEX[c.c],nm=colN(c.c),im=pic('troop',c.v);return`<button class="card ${cls} ${im?'art':''}" data-hand="${h}" style="--c:${hx};--f:${fg}${im?`;background-image:url('${im}')`:''}" aria-label="${c.v} ${nm}" title="${c.v} ${nm} · ${unit(c.v)}"><span class="num">${c.v}</span><span class="nm">${unit(c.v)}</span><span class="hs">${nm}</span></button>`}
+ const n=tN(c.t),ti=pic('tac',c.t);if(ti)return`<button class="card tart ${cls}" data-hand="${h}" title="${n}: ${tD(c.t)}" aria-label="${n}" style="background-image:url('${ti}')"><span>${n}</span></button>`;
+ return`<button class="card ${cls}" data-hand="${h}" title="${tD(c.t)}"><span class="ini">${n[0]}</span><span class="nm">${n}</span><span class="hs">${L().kn[TAC[c.t].k]}</span></button>`}
+const desc=c=>c.k==='troop'?S().desc(unit(c.v),c.v,colN(c.c)):`${L().kn[TAC[c.t].k]}. ${tD(c.t)}`;
+function barHTML(){const s=S();
+ if(G.over!==null)return`<strong class="big">${G.over===0?s.win:G.over===1?s.lose:s.tie}</strong><button class="btn" data-btn="new">${s.newBtn}</button>`;
+ if(MODE){const m=MODE.m;const txt={sco:s.mSco(3-(MODE.n||0)),scoR:s.mScoR(MODE.need),fie:s.mFie(MODE.need),des:s.mDes,tra1:s.mTra1,tra2:s.mTra2,red1:s.mRed1,red2:s.mRed2,wat:s.mWat,mar:s.mMar}[m];
+  let r=`<span>${txt}</span>`;
+  if(m==='sco')r+=`<button class="btn" data-btn="sd" ${G.deck.length?'':'disabled'}>${s.troopB} (${G.deck.length})</button><button class="btn" data-btn="st" ${G.tdeck.length?'':'disabled'}>${s.tacB} (${G.tdeck.length})</button>`;
+  if(m==='red2')r+=`<button class="btn alt" data-btn="reddisc">${s.discard}</button>`;
+  if(['des','tra1','tra2','red1','red2'].includes(m))r+=`<button class="btn alt" data-btn="cancel">${s.cancel}</button>`;
+  return r}
+ if(G.turn===1||AUTO)return`<span class="think">${s.think}</span>`;
+ if(G.phase==='draw')return`<span>${s.drawP(OPT.adv)}</span><button class="btn" data-btn="dd" ${G.deck.length?'':'disabled'}>${s.troopB} (${G.deck.length})</button><button class="btn" data-btn="dt" ${G.tdeck.length?'':'disabled'}>${s.tacB} (${G.tdeck.length})</button>`;
+ let r='';
+ if(SEL!==null){const c=G.hands[0][SEL];r+=`<span class="desc"><b>${cn(c)}</b> · ${desc(c)}</span>`;
+  if(kindOf(c)==='guile'){const ok=canTac(0)&&guileOk(0,c.t);r+=ok?`<button class="btn" data-btn="play">${s.playB(tN(c.t))}</button>`:`<span class="warn">${!canTac(0)?s.tacLim:s.noTgt}</span>`}
+  else{const tg=legalTargets(0,c);r+=tg&&tg.length?`<span class="hint">${s.hint}</span>`:`<span class="warn">${c.k!=='troop'&&!canTac(0)?s.tacLim:(c.t==='KE'||c.t==='KF')&&G.king[0]?s.oneKing:s.noSpace}</span>`}}
+ else r+=`<span>${s.yourTurn(OPT.adv&&!G.played)}</span>`;
+ if(!canPlayTroop(0))r+=`<button class="btn alt" data-btn="pass">${s.pass}</button>`;
+ return r}
+function render(){if(typeof document==='undefined'||!G)return;const T=targets(),s=S();
+ $('status').innerHTML=`<span class="who ${G.turn===0&&G.over===null?'me':''}">${G.over!==null?s.stOver:G.turn?s.stAI:s.stMe}</span><span>${s.stFields(score(0),score(1))}</span><span class="nl">${s.stDecks(G.deck.length,G.tdeck.length)}</span><span>${s.stHand(G.hands[1].length,G.hands[1].filter(c=>c.k!=='troop').length)}</span><span>${s.stTac(G.tU[0],G.tU[1])}</span>`;
+ $('aihand').innerHTML=G.hands[1].map(c=>`<span class="back ${c.k==='troop'?'':'t'}"></span>`).join('');
+ $('board').classList.toggle('wide',Object.keys(ART.ter).length>0);
+ $('board').innerHTML=G.bfs.map((b,i)=>zoneHTML(b,i,1,T)+fieldHTML(b,i,T)+zoneHTML(b,i,0,T)).join('');
+ $('bar').innerHTML=barHTML();$('msg').textContent=G.msg||'';
+ $('hand').innerHTML=G.hands[0].map((c,h)=>hcard(c,h)).join('');
+ $('forms').innerHTML=formsHTML(false);
+ $('legend').innerHTML=G.bfs.map((b,i)=>`<li><b>${i+1}. ${terN(b.ter)}</b> · ${terD(b.ter)}</li>`).join('');
+ $('log').innerHTML=G.log.map(x=>`<li>${x}</li>`).join('');
+ $('disc').innerHTML=G.disc.length?G.disc.map(c=>c.k==='troop'?`<span class="chip" style="--c:${HEX[c.c][0]};--f:${HEX[c.c][1]}">${c.v}</span>`:`<span class="chip tac">${tN(c.t)}</span>`).join(''):`<span style="color:var(--mut)">${s.none}</span>`}
+
+function clickHand(h){
+ if(MODE&&(MODE.m==='fie'||MODE.m==='scoR')){const c=G.hands[0][h];retCard(0,c);log(S().lRet(c.k==='troop'));
+  if(--MODE.need<=0){const s=MODE.m==='scoR';MODE=null;if(s)afterPlay()}return render()}
+ if(G.over!==null||G.turn!==0||G.phase!=='play'||MODE)return;
+ SEL=SEL===h?null:h;G.msg='';render()}
+function clickKey(key){const a=key.split(':'),i=+a[0],w=a[1]==='w',x=+a[w?2:3],m=MODE.m;
+ if(m==='des'){const c=MODE.card;MODE=null;doDes(0,c,{i,w,idx:x});afterPlay()}
+ else if(m==='tra1')MODE={m:'tra2',card:MODE.card,from:{i,idx:x}};
+ else if(m==='red1')MODE={m:'red2',card:MODE.card,from:{i,w,idx:x}};
+ else if(m==='wat'){const c=discardFrom(i,1,x);log(S().lWat(cn(c),tn(i)));MODE=null}
+ else if(m==='mar'){const c=discardFrom(i,0,x);log(S().lMar(0,cn(c)));MODE=null}
+ render()}
+function clickBf(i){
+ if(MODE){const M=MODE;MODE=null;if(M.m==='tra2')doTra(0,M.card,M.from,i);else if(M.m==='red2')doRed(0,M.card,M.from,i);afterPlay();return render()}
+ const c=G.hands[0][SEL];playOn(0,c,i);afterPlay();render()}
+function doClaim(i){if(!canClaimNow(0))return;const r=claimCheck(0,i);if(!r.ok){G.msg=r.why;return render()}G.msg='';claim(0,i);render()}
+
+/* ---------- menu e definições ---------- */
+function ovState(){const open=!$('menu').hidden||!$('settings').hidden;document.body.classList.toggle('ovopen',open);if(open)$('app').scrollTop=0}
+function showMenu(){const bg=pic('bg','img'),m=$('menu');m.classList.toggle('hasbg',!!bg);
+ $('mbg').style.backgroundImage=$('mbgb').style.backgroundImage=bg?`url('${bg}')`:'';
+ $('bCont').hidden=!(G&&G.over===null);$('settings').hidden=true;m.hidden=false;ovState()}
+function hideMenu(){$('menu').hidden=true;$('settings').hidden=true;ovState()}
+function showSettings(){artUI();$('settings').hidden=false;$('settings').scrollTop=0;ovState()}
+function applyLang(){const s=S();document.documentElement.lang=LANG;
+ document.querySelectorAll('[data-t]').forEach(e=>{e.textContent=s[e.dataset.t]});
+ document.querySelectorAll('[data-th]').forEach(e=>{e.innerHTML=s[e.dataset.th]});
+ document.querySelectorAll('[data-tt]').forEach(e=>{e.title=s[e.dataset.tt]});
+ $('forms').setAttribute('aria-label',s.formsAria);
+ for(const l of['pt','en'])$('lg-'+l).classList.toggle('on',l===LANG);
+ rotLabels();artUI();render()}
+function rotLabels(){const t=ROT?S().rotOff:S().rotOn;$('bRot').textContent=t;$('bRot2').textContent=t}
+function artUI(){for(const g of GROUPS){const e=$('ok-'+g);if(e)e.textContent=Object.keys(ART[g]).length?'✓':''}expUI();
+ if(!$('menu').hidden)showMenuBg()}
+function showMenuBg(){const bg=pic('bg','img');$('menu').classList.toggle('hasbg',!!bg);$('mbg').style.backgroundImage=$('mbgb').style.backgroundImage=bg?`url('${bg}')`:''}
+
+function btn(n){const s=S();
+ if(n==='mnew'){OPT.ter=$('oTer').checked;OPT.adv=$('oAdv').checked;hideMenu();return newGame()}
+ if(n==='mcont')return hideMenu();
+ if(n==='mset')return showSettings();
+ if(n==='sback'){$('settings').hidden=true;return ovState()}
+ if(n==='menu')return showMenu();
+ if(n==='lang-pt'||n==='lang-en'){LANG=n.slice(5);try{localStorage.setItem('blm-lang',LANG)}catch(e){}return applyLang()}
+ if(n==='rot'){ROT=!ROT;try{localStorage.setItem('blm-rot',ROT?'1':'')}catch(e){}
+  const de=document.documentElement;
+  if(ROT&&de.requestFullscreen)de.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{}).finally(layout);
+  else if(!ROT&&document.fullscreenElement)document.exitFullscreen().catch(()=>{}).finally(layout);
+  return layout()}
+ if(n==='export')return exportArt();
+ if(n==='clearart'){const bg=ART.bg;ART=blank();ART.bg=bg;saveArt();$('artst').textContent=s.aRemoved;artUI();return render()}
+ if(n==='clearbg'){ART.bg={};saveArt();$('artst').textContent=s.aBgRemoved;return artUI()}
+ if(!G)return;
+ if(n==='new'){OPT.ter=$('oTer').checked;OPT.adv=$('oAdv').checked;return newGame()}
+ if(G.over!==null)return;
+ if(n==='play'){const c=G.hands[0][SEL];SEL=null;
+  if(c.t==='SCO'){commitGuile(0,c);log(s.lScoMe);MODE={m:'sco',n:0}}
+  else MODE={m:{RED:'red1',DES:'des',TRA:'tra1'}[c.t],card:c}}
+ else if(n==='cancel')MODE=null;
+ else if(n==='sd'||n==='st'){draw(0,n==='sd'?'d':'t');MODE.n++;
+  if(MODE.n>=3||!(G.deck.length||G.tdeck.length)){const need=Math.min(2,MODE.n);MODE=need?{m:'scoR',need}:null;if(!need)afterPlay()}}
+ else if(n==='reddisc'){const M=MODE;MODE=null;doRed(0,M.card,M.from,null);afterPlay()}
+ else if(n==='dd'||n==='dt'){draw(0,n==='dd'?'d':'t');return endTurn()}
+ else if(n==='pass'){G.passes++;log(s.lPass(0));SEL=null;if(stale())return render();G.played=true;
+  if(G.hands[0].length<7&&(G.deck.length||G.tdeck.length))G.phase='draw';else return endTurn()}
+ render()}
+
+const FORMS=[[4,[[7,0],[8,0],[9,0]]],[3,[[7,4],[7,1],[7,2]]],[2,[[2,3],[10,3],[4,3]]],[1,[[3,5],[4,3],[5,4]]],[0,[[2,3],[9,5],[7,1]]]];
+function formsHTML(big){const im=pic('help','img');
+ if(im&&(big||!document.body.classList.contains('land')))return`<img src="${im}" alt="${S().fTitle}">`;
+ return FORMS.map(([f,cs])=>`<div class="fm"><b>${L().fn[f]}</b><span class="ch">${cs.map(([v,c])=>`<span class="shd" style="--c:${HEX[c][0]};--f:${HEX[c][1]}">${v}</span>`).join('')}</span><small>${L().fd[f]}</small></div>`).join('')}
+function placeZoom(){const z=$('zoom'),app=$('app');if(document.body.classList.contains('rot')){z.style.top=app.scrollTop+'px';z.style.height=innerWidth+'px';z.style.bottom='auto'}else{z.style.top=z.style.height=z.style.bottom=''}z.hidden=false}
+function openForms(){const im=pic('help','img'),s=S();
+ $('zoom').innerHTML=`<div class="zbox" role="dialog" aria-modal="true" aria-label="${s.fTitle}">${im?`<img src="${im}" alt="${s.fTitle}">`:''}<h3>${s.fTitle}</h3><p>${s.fP}</p>${im?'':formsHTML(true)}<button class="btn" data-btn="zclose">${s.close}</button></div>`;placeZoom()}
+function openZoom(i){const b=G.bfs[i],s=S(),im=pic('ter',b.ter),n=terN(b.ter);
+ const side=p=>{const cs=b.side[p];const done=cs.length>=req(b,p);return`${cs.length?cs.map(cn).join(', '):s.zNone}${done?` · <b>${lbl(b,sideScore(b,p,cs))}</b>`:''}`};
+ const wx=b.wx.map(w=>`<li><b>${tN(w.card.t)}</b> (${s.zWx(w.p)}): ${tD(w.card.t)}</li>`).join('');
+ $('zoom').innerHTML=`<div class="zbox" role="dialog" aria-modal="true" aria-label="${n}">${im?`<img src="${im}" alt="${n}">`:''}<h3>${i+1}. ${n}</h3><p>${terD(b.ter)}</p>
+ <ul><li>${s.zPer(req(b,0),req(b,1))}</li><li>${s.zMe}: ${side(0)}</li><li>${s.zAI}: ${side(1)}</li>${b.owner!==null?`<li>${s.zWon(b.owner)}</li>`:''}${wx}</ul>
+ <button class="btn" data-btn="zclose">${s.close}</button></div>`;placeZoom()}
+function closeZoom(){$('zoom').hidden=true;$('zoom').innerHTML=''}
+
+let DL=null;
+if(typeof window!=='undefined'&&window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d;expUI()}).catch(()=>{});
+const inClaude=()=>typeof window!=='undefined'&&!!window.claude;
+const canExp=()=>!!DL||!inClaude();
+function expUI(){const b=$('bExp');if(!b)return;const s=S(),has=GROUPS.some(g=>Object.keys(ART[g]).length);
+ b.disabled=!canExp()||!has;$('expnote').textContent=!canExp()?s.eNA:has?s.eNote:s.eEmpty}
+function exportArt(){if(!canExp())return;const st=$('artst'),s=S(),data=JSON.stringify({app:'blm-art',v:2,art:ART}),fn='battle-line-ilustracoes.json';
+ if(!DL){try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);st.textContent=s.eOk}catch(e){st.textContent=s.eFail}return}
+ DL.save({filename:fn,data})
+  .then(()=>{st.textContent=s.eOk})
+  .catch(e=>{const c=e&&e.code;st.textContent=c==='declined'?s.eDecl:c==='rate_limited'?s.eRate:s.eFail})}
+async function importArt(file){const st=$('artst'),s=S();
+ try{const o=JSON.parse(await file.text());const src=o&&o.art;if(!src||o.app!=='blm-art')throw 0;
+  const keys={troop:ORD.troop.map(String),ter:ORD.ter,tac:ORD.tac,help:['img'],bg:['img']},out=blank();let n=0;
+  for(const g in keys)for(const k of keys[g]){const v=src[g]&&src[g][k];if(isPic(v)){out[g][k]=v;n++}}
+  if(!n)throw 0;ART=out;st.textContent=s.iOk(n,saveArt());artUI();render()}
+ catch(e){st.textContent=s.iBad}}
+
+let ROT=false;try{ROT=localStorage.getItem('blm-rot')==='1'}catch(e){}
+function layout(){if(typeof document==='undefined')return;const W=innerWidth,H=innerHeight,app=$('app');
+ const rot=ROT&&H>W;document.body.classList.toggle('rot',rot);
+ if(rot){app.style.width=H+'px';app.style.height=W+'px'}else{app.style.width='';app.style.height=''}
+ app.style.setProperty('--ah',(rot?W:H)+'px');
+ document.body.classList.toggle('land',rot||(W>H&&H<=560));
+ rotLabels();if(G)render()}
+
+if(typeof document!=='undefined'&&document.addEventListener){
+ document.addEventListener('click',e=>{const z=$('zoom');if(!z.hidden){if(e.target===z||e.target.closest('[data-btn=zclose]'))closeZoom();return}
+  const el=e.target.closest('[data-hand],[data-key],[data-bf],[data-btn],[data-claim]');
+  if(el&&el.dataset.btn)return btn(el.dataset.btn);
+  if(!G||!$('menu').hidden||!$('settings').hidden)return;
+  if(e.target.closest('#forms'))return openForms();
+  if(!el)return;
+  if(el.dataset.claim!==undefined)return doClaim(+el.dataset.claim);
+  if(el.dataset.hand!==undefined)return clickHand(+el.dataset.hand);
+  const T=targets();
+  if(el.dataset.key!==undefined&&T.keys.has(el.dataset.key))return clickKey(el.dataset.key);
+  const f=el.closest('.field');if(f&&!T.bfs.has(+f.dataset.bf))return openZoom(+f.dataset.bf);
+  const b=el.closest('[data-bf]');if(b&&T.bfs.has(+b.dataset.bf))return clickBf(+b.dataset.bf)});
+ document.addEventListener('change',async e=>{const t=e.target;if(t.dataset&&t.dataset.imp&&t.files&&t.files[0]){await importArt(t.files[0]);t.value='';return}
+  if(!t.files||!t.files.length||!(t.id==='artall'||t.dataset.art))return;
+  $('artst').textContent=S().aCut;await addSheets([...t.files],t.dataset.art||null);t.value=''});
+ const dz=$('drop');
+ dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
+ dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+ dz.addEventListener('drop',async e=>{e.preventDefault();dz.classList.remove('over');const fs=[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/'));
+  if(fs.length){$('artst').textContent=S().aCut;await addSheets(fs,null)}});
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(!$('zoom').hidden)return closeZoom();if(!$('settings').hidden){$('settings').hidden=true;return ovState()}
+   if(MODE&&['des','tra1','tra2','red1','red2'].includes(MODE.m)){MODE=null;render()}return}
+  if((e.key==='Enter'||e.key===' ')&&e.target.id==='forms'){e.preventDefault();openForms()}});
+ window.addEventListener('resize',layout);window.addEventListener('orientationchange',()=>setTimeout(layout,200));
+ layout();applyLang();showMenu();
+}
+if(typeof window!=='undefined')window.__bl={get G(){return G},setAuto(v){AUTO=v},newGame,OPT,claimCheck,sideScore,best};
+}
+</script>
+</body>
+</html>
