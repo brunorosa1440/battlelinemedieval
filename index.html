@@ -181,7 +181,7 @@ body.land .menu.hasbg .mnav{padding:8px}
 .board{display:grid;grid-template-columns:repeat(9,minmax(82px,1fr));grid-template-rows:auto auto auto;gap:6px 6px;min-width:790px;padding:8px;border-radius:14px;background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 3px #4a2d17,inset 0 0 40px rgba(0,0,0,.35)}
 .board.wide{grid-template-columns:repeat(9,minmax(124px,1fr));min-width:1150px}
 .zone{display:flex;flex-direction:column;gap:3px;padding:4px;border-radius:8px;min-height:168px;background:rgba(0,0,0,.16)}
-.zone:has(.mc){gap:0;min-height:130px}.zone:has(.mc) .chip.mc{height:24px}.zone:has(.mc) .chip.mc.lst{height:58px}.zone:has(.mc) .slot{height:24px}
+.zone:has(.mc){gap:0;min-height:130px}.zone:has(.mc) .chip.mc{height:30px}.zone:has(.mc) .chip.mc.lst{height:62px}.zone:has(.mc) .slot{height:30px}
 .z1{flex-direction:column-reverse}
 .zone.tgt,.field.tgt{outline:2px dashed var(--gold);outline-offset:-2px;background:rgba(230,180,58,.16);cursor:pointer}
 .chip{display:flex;align-items:center;justify-content:center;gap:5px;height:30px;border-radius:5px;border:1px solid rgba(0,0,0,.45);background:var(--c);color:var(--f);font-weight:800;font-size:19px;line-height:1;box-shadow:0 1px 2px rgba(0,0,0,.4);padding:0 4px;flex:none}
@@ -189,10 +189,10 @@ body.land .menu.hasbg .mnav{padding:8px}
 .chip.tac{background:var(--par);color:var(--wine);font-size:14px;border-color:#b58d3e}
 .chip.tg,.wx.tg{outline:3px solid var(--gold);animation:pulse 1s infinite alternate}
 @keyframes pulse{to{outline-color:#fff3c4}}
-.chip.mc{background:var(--par) top center/100% auto no-repeat;justify-content:flex-start;align-items:flex-start;padding:3px 2px;border:1px solid #b89a5a;border-left:4px solid var(--c);border-radius:6px 6px 3px 3px;box-shadow:0 -2px 5px rgba(0,0,0,.45)}
-.mc .nb{display:block;background:var(--c);color:var(--f);font-size:12px;min-width:16px;height:16px;line-height:16px;border-radius:3px;text-align:center;padding:0 3px;box-shadow:0 1px 2px rgba(0,0,0,.5)}
+.chip.mc{background:var(--par) top center/100% auto no-repeat;justify-content:flex-start;align-items:flex-start;padding:2px 2px;border:1px solid #b89a5a;border-left:4px solid var(--c);border-radius:6px 6px 3px 3px;box-shadow:0 -2px 5px rgba(0,0,0,.45)}
+.mc .nb{display:block;background:var(--c);color:var(--f);font-size:17px;font-weight:800;min-width:22px;height:26px;line-height:26px;border-radius:3px;text-align:center;padding:0 3px;box-shadow:0 1px 2px rgba(0,0,0,.5)}
 .chip.mc.lst{height:58px}
-body.land .zone:has(.mc) .chip.mc{height:19px}body.land .zone:has(.mc) .chip.mc.lst{height:25px}body.land .zone:has(.mc) .slot{height:19px}body.land .zone:has(.mc){min-height:0}body.land .mc .nb{font-size:11px;min-width:14px;height:14px;line-height:14px;padding:0 2px}body.land .mc{padding:2px}body.land .chip.mc.lst{height:25px}
+body.land .zone:has(.mc) .chip.mc{height:20px}body.land .zone:has(.mc) .chip.mc.lst{height:26px}body.land .zone:has(.mc) .slot{height:20px}body.land .zone:has(.mc){min-height:0}body.land .mc .nb{font-size:13px;min-width:15px;height:17px;line-height:17px;padding:0 2px}body.land .mc{padding:1px 2px}body.land .chip.mc.lst{height:25px}
 .slot{height:30px;border:1px dashed rgba(242,233,211,.2);border-radius:5px;flex:none}
 .field{background:var(--par);color:var(--pink);border-radius:9px;padding:6px 4px;text-align:center;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:2px solid #c9b27a;box-shadow:0 2px 6px rgba(0,0,0,.4);cursor:zoom-in}
 .field strong{font:400 19px/1 'Pirata One',serif;color:var(--wine)}
