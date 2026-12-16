@@ -276,7 +276,20 @@ body.land.wg .kside{grid-area:k;width:auto;flex-direction:row;align-items:center
 .ku:not(.art) b{margin:auto;font-size:20px;background:none}
 .ku.done{filter:grayscale(.7) brightness(.7)}.ku.sel{box-shadow:0 0 0 3px #fff}
 .ku i{position:absolute;right:2px;bottom:1px;font-style:normal;font-size:11px;font-weight:800;background:#0b1712;color:#fff;border-radius:3px;padding:0 3px}
-.dice{font-size:20px}.rein{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.rein .rb{cursor:pointer;min-width:44px;min-height:36px;font-weight:800;border:2px solid transparent}.rein .rb.on{outline:3px solid #8c1d12;outline-offset:1px}.die.roll{animation:dieshake .84s linear}.die.land{animation:dieland .3s ease-out;background:#ffe9a8}.zbox .kres{opacity:0;transition:opacity .35s}.zbox.rolled .kres{opacity:1}.zbox p.kres.big{font-size:18px}@keyframes dieshake{0%,100%{transform:none}20%{transform:rotate(-25deg) translateY(-6px)}40%{transform:rotate(20deg) translateY(3px)}60%{transform:rotate(-15deg) translateY(-4px)}80%{transform:rotate(10deg)}}@keyframes dieland{0%{transform:scale(1.4)}100%{transform:scale(1)}}@keyframes dieroll{0%{transform:rotate(-200deg) scale(.4);opacity:0}70%{transform:rotate(15deg) scale(1.15);opacity:1}100%{transform:none}}@media (prefers-reduced-motion:reduce){.die.roll{animation:none}}.die{display:inline-block;min-width:34px;padding:2px 6px;border-radius:6px;background:#fff;color:#111;border:2px solid #111;font-weight:800;text-align:center}
+.dice{font-size:20px}
+.zoom.fight{background:rgba(6,14,10,.28);align-items:flex-end;padding:8px}
+.zoom.fight .zbox{display:block;max-width:560px;max-height:52vh;padding:10px 12px;box-shadow:0 -6px 30px rgba(0,0,0,.55)}
+.zoom.fight .zbox h3{font-size:22px;margin-bottom:2px}
+.zoom.fight .zbox ul{margin:2px 0;padding-left:18px}.zoom.fight .zbox p{margin:2px 0;font-size:14px}.zoom.fight .zbox li{font-size:14px}
+.zoom.fight .zbox .btn{margin-top:6px;min-height:40px}
+.zoom.fight.left{justify-content:flex-start;padding-left:16px}
+.ksides{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(min-width:1000px){.zoom.fight{justify-content:flex-end;align-items:center;padding-right:16px}.zoom.fight .zbox{width:400px;max-height:90vh}}
+body.land .zoom.fight{justify-content:flex-end;align-items:stretch}body.land .zoom.fight .zbox{width:46%;max-height:none;overflow:auto}
+.kc.fa .ku{outline:4px solid #e8b23a;outline-offset:1px;box-shadow:0 0 14px 4px rgba(232,178,58,.8);z-index:2}
+.kc.fd .ku{outline:4px solid #ff4b3a;outline-offset:1px;box-shadow:0 0 14px 4px rgba(255,75,58,.8);z-index:2}
+.kc.fa::after,.kc.fd::after{content:'⚔';position:absolute;top:-4px;right:-2px;font-size:16px;z-index:3;text-shadow:0 0 4px #000}
+.kc{position:relative}.rein{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.rein .rb{cursor:pointer;min-width:44px;min-height:36px;font-weight:800;border:2px solid transparent}.rein .rb.on{outline:3px solid #8c1d12;outline-offset:1px}.die.roll{animation:dieshake .84s linear}.die.land{animation:dieland .3s ease-out;background:#ffe9a8}.zbox .kres{opacity:0;transition:opacity .35s}.zbox.rolled .kres{opacity:1}.zbox p.kres.big{font-size:18px}@keyframes dieshake{0%,100%{transform:none}20%{transform:rotate(-25deg) translateY(-6px)}40%{transform:rotate(20deg) translateY(3px)}60%{transform:rotate(-15deg) translateY(-4px)}80%{transform:rotate(10deg)}}@keyframes dieland{0%{transform:scale(1.4)}100%{transform:scale(1)}}@keyframes dieroll{0%{transform:rotate(-200deg) scale(.4);opacity:0}70%{transform:rotate(15deg) scale(1.15);opacity:1}100%{transform:none}}@media (prefers-reduced-motion:reduce){.die.roll{animation:none}}.die{display:inline-block;min-width:34px;padding:2px 6px;border-radius:6px;background:#fff;color:#111;border:2px solid #111;font-weight:800;text-align:center}
 @media(max-width:600px){.ku b{font-size:12px;min-width:14px;line-height:15px}.ku:not(.art) b{font-size:15px}.board.kgrid{gap:2px;padding:3px}}
 body.land.wg #app{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"t t" "s s" "b k" "b r" "b h" "b f";grid-template-rows:repeat(6,max-content);overflow:auto;align-content:start;align-items:start}
 body.land.wg .top{grid-area:t}body.land.wg .status{grid-area:s}body.land.wg .bar{grid-area:r}body.land.wg .hand{grid-area:h;max-width:none;flex-wrap:wrap;justify-content:flex-start}body.land.wg .forms{grid-area:f;flex-direction:row;flex-wrap:wrap}
@@ -948,7 +961,7 @@ function wAI(p){const s=W;if(!s||s.over!==null||s.turn!==p||GAME!=='war')return;
 function newWar(){mk();GAME='war';WSEL=null;WMODE=null;WPEND=null;
  const cols=[[0,1,4],[2,3,5]],tr=ALL.filter(c=>c.k==='troop');
  W={terr:shuf(['CAS','FOR','TOW','RIV','FIE','WOO','WAT','MAR','HIL']).map(t=>({ter:t,ctrl:null,fog:null,mud:null,u:[[],[]]})),
-  deck:[shuf(tr.filter(c=>cols[0].includes(c.c))),shuf(tr.filter(c=>cols[1].includes(c.c)))],tdeck:shuf(ALL.filter(c=>c.k==='tac'&&c.t!=='MUD'&&c.t!=='RED')),
+  deck:[shuf(tr.filter(c=>cols[0].includes(c.c))),shuf(tr.filter(c=>cols[1].includes(c.c)))],tdeck:shuf(ALL.filter(c=>c.k==='tac')),
   hand:[[],[]],disc:[],turn:Math.random()<.5?0:1,orders:0,free:0,phase:'orders',over:null,log:[],rep:[],first:true,turns:0};
  for(const p of[0,1]){for(let k=0;k<5;k++)W.hand[p].push(W.deck[p].pop());W.hand[p].push(W.tdeck.pop())}
  wl(W,WS().lStart(W.turn));wStart()}
@@ -1229,7 +1242,7 @@ function kAutoDeploy(p){const h=K.hand[p],need=kArmy(p)-K.units.filter(u=>u.p===
   for(const r of rows){for(const col of(r===front?fs:bs))if(!kAt(r,col)){kPlace(p,c,r,col);h.splice(h.indexOf(c),1);done=true;break}if(done)break}}}
 function newWG(){mk();GAME='wg';KSEL=null;KMODE=null;KPEND=null;
  const cols=[[0,1,4],[2,3,5]],tr=ALL.filter(c=>c.k==='troop');
- K={ter:KTER||shuf(['CAS','FOR','TOW','RIV','FIE','WOO','WAT','MAR','HIL'])[0],units:[],hand:[[],[]],deck:[shuf(tr.filter(c=>cols[0].includes(c.c))),shuf(tr.filter(c=>cols[1].includes(c.c)))],tdeck:shuf(ALL.filter(c=>c.k==='tac')),disc:[],obj:[null,null,null,null],taken:[false,false,false,false],terUsed:false,rf:null,ask:null,pend:null,att:null,killed:[0,0],vp:[0,0],passed:[false,false],rec:[0,0],mark:[],turn:1,init:Math.random()<.5?0:1,actor:0,phase:AUTO?'deploy':'intro',over:null,log:[],fog:false,mud:null,msg:''};
+ K={ter:KTER||shuf(['CAS','FOR','TOW','RIV','FIE','WOO','WAT','MAR','HIL'])[0],units:[],hand:[[],[]],deck:[shuf(tr.filter(c=>cols[0].includes(c.c))),shuf(tr.filter(c=>cols[1].includes(c.c)))],tdeck:shuf(ALL.filter(c=>c.k==='tac'&&c.t!=='MUD'&&c.t!=='RED')),disc:[],obj:[null,null,null,null],taken:[false,false,false,false],terUsed:false,rf:null,ask:null,pend:null,att:null,killed:[0,0],vp:[0,0],passed:[false,false],rec:[0,0],mark:[],turn:1,init:Math.random()<.5?0:1,actor:0,phase:AUTO?'deploy':'intro',over:null,log:[],fog:false,mud:null,msg:''};
  for(const p of[0,1])for(let k=0;k<10;k++)K.hand[p].push(K.deck[p].pop());
  if(kRoleTer()&&(AUTO||K.init===1)){const ch=kAIRole();kSetRole(ch==='att'?K.init:1-K.init)}
  if(AUTO){kAutoDeploy(1);kAutoDeploy(0);return kBegin()}
@@ -1295,7 +1308,7 @@ function kAI(p){if(!K||K.over!==null||K.actor!==p||K.phase!=='play'||GAME!=='wg'
 let KWAIT=false;
 function kAskShow(){const s=KS(),A=K.ask,m=kMods(A.u,A.t,A.ranged,A.charge),sel=A.sel,mine=K.hand[0].filter(c=>c.k==='troop');
  const o=kOdds(m.base-(sel?sel.v:0),A.ranged),pc=x=>Math.round(x*100);
- $('zoom').innerHTML=`<div class="zbox" role="dialog" aria-modal="true"><h3>${s.aiAtk}: ${uname(A.u.card)} → ${uname(A.t.card)}</h3>${kSide(s.ai,s.power,m.aP,m.A)}${kSide(s.you,A.ranged?s.half:s.power,m.dP,m.D)}<p>${s.aiMayRein}</p><p><b>${s.reinAsk}</b></p><div class="rein">${kReinBtns(mine,sel)}</div><p>${s.odds(pc(o.e),pc(o.r),pc(o.t),A.ranged?0:pc(o.c))}</p><button class="btn" data-btn="g-def">${s.defB}</button></div>`;placeZoom()}
+ const html=`<div class="zbox" role="dialog" aria-modal="true"><h3>${s.aiAtk}: ${uname(A.u.card)} → ${uname(A.t.card)}</h3><div class="ksides"><div>${kSide(s.ai,s.power,m.aP,m.A)}</div><div>${kSide(s.you,A.ranged?s.half:s.power,m.dP,m.D)}</div></div><p>${s.aiMayRein}</p><p><b>${s.reinAsk}</b></p><div class="rein">${kReinBtns(mine,sel)}</div><p>${s.odds(pc(o.e),pc(o.r),pc(o.t),A.ranged?0:pc(o.c))}</p><button class="btn" data-btn="g-def">${s.defB}</button></div>`;kFightZoom(html,A.u,A.t)}
 function kReinBtns(cs,sel){const s=KS();return`<button class="chip rb ${!sel?'on':''}" data-btn="g-rf-x">${s.noRein}</button>`+cs.map(c=>`<button class="chip rb ${sel===c?'on':''}" style="--c:${HEX[c.c][0]};--f:${HEX[c.c][1]}" data-btn="g-rf-${c.id}">+${c.v}</button>`).join('')}
 function kAskDone(){const A=K.ask;K.ask=null;const R=kResolve(A.u,A.t,A.ranged,A.charge,A.ac,A.sel);if(A.after)A.after();K.msg=K.log[0]||'';kSpend(1);KWAIT=true;kShowBattle(R,true)}
 /* interface */
@@ -1313,7 +1326,7 @@ function kTargetsUI(){const T={mv:new Set(),at:new Set(),sq:new Set()};if(!K||K.
  return T}
 function kCell(r,c,T){const k=r*KC+c,u=kAt(r,c),oi=kObjIdx(r,c);let cls='kc';
  if(oi>=0)cls+=' obj'+(K.obj[oi]!==null?' ob'+K.obj[oi]:'');if(kMud(r,c))cls+=' mud';
- if(T.mv.has(k)||T.sq.has(k))cls+=' mv';if(T.at.has(k))cls+=' at';
+ if(T.mv.has(k)||T.sq.has(k))cls+=' mv';if(T.at.has(k))cls+=' at';if(K.fight&&u&&K.fight.a===u)cls+=' fa';if(K.fight&&u&&K.fight.d===u)cls+=' fd';
  let inner='';if(u){const card=u.card,im=card.k==='troop'?pic('troop',card.v):pic('tac',card.t),hx=card.k==='troop'?HEX[card.c]:['#f3e7c8','#8c1d12'];
   const sel=KSEL&&KSEL.u===u||(KMODE&&KMODE.u===u);
   inner=`<div class="ku p${u.p} ${u.act?'done':''} ${sel?'sel':''} ${im?'art':''}" style="--c:${hx[0]};--f:${hx[1]}${im?`;background-image:url('${im}')`:''}" title="${kName(u)} · ${KS().abil[kType(card)]}"><b>${card.k==='troop'?card.v:TAC[card.t].s}</b>${u.prep?`<i>+${u.prep}</i>`:''}</div>`}
@@ -1349,11 +1362,17 @@ function renderWG(){const s=KS(),ss=S(),T=kTargetsUI();document.body.classList.a
  $('disc').innerHTML=K.disc.length?K.disc.map(c=>c.k==='troop'?`<span class="chip" style="--c:${HEX[c.c][0]};--f:${HEX[c.c][1]}">${c.v}</span>`:`<span class="chip tac">${tN(c.t)}</span>`).join(''):`<span style="color:var(--mut)">${ss.none}</span>`}
 function kSide(lbl,p,base,mods,dice){const s=KS();return`<p><b>${lbl}</b></p><ul><li>${p}: <b>${base}</b></li>${mods.map(([l,v])=>`<li>${l}: <b>${v>0?'+':''}${v}</b></li>`).join('')}${dice!==undefined?`<li>${s.dice}: <b>${dice}</b></li>`:''}</ul>`}
 function kPreview(u,t,ranged,charge,after){const s=KS(),m=kMods(u,t,ranged,charge),pc=x=>Math.round(x*100);const keep=KPEND&&KPEND.u===u&&KPEND.t===t;KPEND={u,t,ranged,charge,after:after||(keep?KPEND.after:null),sel:keep?KPEND.sel:null};const sel=KPEND.sel,o=kOdds(m.base+(sel?sel.v:0),ranged);
- $('zoom').innerHTML=`<div class="zbox" role="dialog" aria-modal="true"><h3>${s.atkT}: ${uname(u.card)} → ${uname(t.card)}</h3>${kSide(s.you,s.power,m.aP,m.A)}${kSide(s.ai,ranged?s.half:s.power,m.dP,m.D)}<p>${K.ter==='WOO'?`${s.total}: ${m.sa+(sel?sel.v:0)} · ${m.sd} (${s.noDice})`:`${s.total}: ${m.sa+(sel?sel.v:0)} + 2 ${s.dice2} · ${m.sd} + 1 ${s.dice1}`}</p><p><b>${s.reinAsk}</b></p><div class="rein">${kReinBtns(K.hand[0].filter(c=>c.k==='troop'),sel)}</div><p><b>${s.odds(pc(o.e),pc(o.r),pc(o.t),ranged?0:pc(o.c))}</b></p><button class="btn" data-btn="g-roll">${s.roll}</button><button class="btn alt" data-btn="g-x">${s.cancel}</button></div>`;placeZoom()}
+ const html=`<div class="zbox" role="dialog" aria-modal="true"><h3>${s.atkT}: ${uname(u.card)} → ${uname(t.card)}</h3><div class="ksides"><div>${kSide(s.you,s.power,m.aP,m.A)}</div><div>${kSide(s.ai,ranged?s.half:s.power,m.dP,m.D)}</div></div><p>${K.ter==='WOO'?`${s.total}: ${m.sa+(sel?sel.v:0)} · ${m.sd} (${s.noDice})`:`${s.total}: ${m.sa+(sel?sel.v:0)} + 2 ${s.dice2} · ${m.sd} + 1 ${s.dice1}`}</p><p><b>${s.reinAsk}</b></p><div class="rein">${kReinBtns(K.hand[0].filter(c=>c.k==='troop'),sel)}</div><p><b>${s.odds(pc(o.e),pc(o.r),pc(o.t),ranged?0:pc(o.c))}</b></p><button class="btn" data-btn="g-roll">${s.roll}</button><button class="btn alt" data-btn="g-x">${s.cancel}</button></div>`;kFightZoom(html,u,t)}
 function kBattleHTML(R,ai){const s=KS(),m=R.m,me=R.att.p===0,die=n=>`<span class="die roll" data-v="${n}">${n}</span>`,nd=K.ter==='WOO';
- return`<div class="zbox" role="dialog" aria-modal="true"><h3>${ai?s.aiAtk:s.atkT}: ${uname(R.att.card)} → ${uname(R.def.card)}</h3>${kSide(me?s.you:s.ai,s.power,m.aP,m.A)}${kSide(me?s.ai:s.you,R.ranged?s.half:s.power,m.dP,m.D)}<p class="dice">${me?s.you:s.ai} ${nd?s.noDice:die(R.a1)+' '+die(R.a2)} → <b class="kres">${R.ta}</b> &nbsp;·&nbsp; ${me?s.ai:s.you} ${nd?s.noDice:die(R.dd)} → <b class="kres">${R.td}</b></p><p class="kres big"><b>${R.res}</b></p><button class="btn" data-btn="zclose">${s.close}</button></div>`}
+ return`<div class="zbox" role="dialog" aria-modal="true"><h3>${ai?s.aiAtk:s.atkT}: ${uname(R.att.card)} → ${uname(R.def.card)}</h3><div class="ksides"><div>${kSide(me?s.you:s.ai,s.power,m.aP,m.A)}</div><div>${kSide(me?s.ai:s.you,R.ranged?s.half:s.power,m.dP,m.D)}</div></div><p class="dice">${me?s.you:s.ai} ${nd?s.noDice:die(R.a1)+' '+die(R.a2)} → <b class="kres">${R.ta}</b> &nbsp;·&nbsp; ${me?s.ai:s.you} ${nd?s.noDice:die(R.dd)} → <b class="kres">${R.td}</b></p><p class="kres big"><b>${R.res}</b></p><button class="btn" data-btn="zclose">${s.close}</button></div>`}
 function kResultHTML(R){return kBattleHTML(R,false)}
-function kShowBattle(R,ai){$('zoom').innerHTML=kBattleHTML(R,ai);placeZoom();
+function kFightZoom(html,a,d){K.fight={a,d};render();const z=$('zoom');z.innerHTML=html;z.classList.add('fight');placeZoom();kFightPlace()}
+function kFightPlace(){const z=$('zoom'),cs=[...document.querySelectorAll('.kc.fa,.kc.fd')];z.classList.remove('left');if(!cs.length||document.body.classList.contains('rot'))return;
+ const rs=cs.map(c=>c.getBoundingClientRect()),top=Math.min(...rs.map(r=>r.top)),bot=Math.max(...rs.map(r=>r.bottom)),cx=rs.reduce((s,r)=>s+(r.left+r.right)/2,0)/rs.length;
+ if(innerWidth>=1000){z.classList.toggle('left',cx>innerWidth/2);return}
+ const b=z.querySelector('.zbox');if(!b)return;const free=innerHeight-b.offsetHeight-24,need=bot-top;
+ const want=Math.max(8,(free-need)/2),dy=top-want;if(Math.abs(dy)>4)window.scrollBy({top:dy,behavior:'smooth'})}
+function kShowBattle(R,ai){kFightZoom(kBattleHTML(R,ai),R.att,R.def);
  const ds=[...document.querySelectorAll('#zoom .die.roll')],box=document.querySelector('#zoom .zbox');if(!ds.length||matchMedia('(prefers-reduced-motion: reduce)').matches){box&&box.classList.add('rolled');return}
  let t=0;const iv=setInterval(()=>{t++;for(const d of ds)d.textContent=1+Math.floor(Math.random()*6);
   if(t>=12){clearInterval(iv);for(const d of ds){d.textContent=d.dataset.v;d.classList.add('land')}box&&box.classList.add('rolled')}},70)}
@@ -1491,7 +1510,7 @@ function openZoom(i){const b=G.bfs[i],s=S(),im=pic('ter',b.ter),n=terN(b.ter);
  $('zoom').innerHTML=`<div class="zbox" role="dialog" aria-modal="true" aria-label="${n}">${im?`<img src="${im}" alt="${n}">`:''}<h3>${i+1}. ${n}</h3><p>${terD(b.ter)}</p>
  <ul><li>${s.zPer(req(b,0),req(b,1))}</li><li>${s.zMe}: ${side(0)}</li><li>${s.zAI}: ${side(1)}</li>${b.owner!==null?`<li>${s.zWon(b.owner)}</li>`:''}${wx}</ul>
  <button class="btn" data-btn="zclose">${s.close}</button></div>`;placeZoom()}
-function closeZoom(){if(GAME==='wg'&&K&&K.ask)return;if(GAME==='wg'&&K&&KWAIT){KWAIT=false;$('zoom').hidden=true;$('zoom').innerHTML='';return kNext()}if(GAME==='wg'&&K&&K.phase==='intro'){if(K.att===null&&kRoleTer())return;K.phase='deploy';$('zoom').hidden=true;$('zoom').innerHTML='';return render()}$('zoom').hidden=true;$('zoom').innerHTML=''}
+function closeZoom(){if(GAME==='wg'&&K&&K.ask)return;const wasF=$('zoom').classList.contains('fight');$('zoom').classList.remove('fight');if(GAME==='wg'&&K)K.fight=null;if(GAME==='wg'&&K&&KWAIT){KWAIT=false;$('zoom').hidden=true;$('zoom').innerHTML='';return kNext()}if(GAME==='wg'&&K&&K.phase==='intro'){if(K.att===null&&kRoleTer())return;K.phase='deploy';$('zoom').hidden=true;$('zoom').innerHTML='';return render()}$('zoom').hidden=true;$('zoom').innerHTML='';if(wasF&&GAME==='wg'&&K)render()}
 
 let DL=null;
 if(typeof window!=='undefined'&&window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d;expUI()}).catch(()=>{});
@@ -1511,7 +1530,7 @@ async function importArt(file){const st=$('artst'),s=S();
   if(!n)throw 0;ART=out;st.textContent=s.iOk(n,saveArt());artUI();applyIcon();render()}
  catch(e){st.textContent=s.iBad}}
 
-const VER='2.6';
+const VER='2.7';
 async function checkUpdate(manual){const st=$('updst');if(inClaude()||location.protocol==='file:'){if(manual)st.textContent=S().updNA;return}
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VER='([^']+)'/);
   if(m&&m[1]!==VER){$('upd').hidden=false}else if(manual)st.textContent=S().updNone}catch(e){}}
