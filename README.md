@@ -4,7 +4,7 @@ Simulador de Battle Line Medieval para um jogador contra a IA, num único fichei
 
 **Jogar:** https://brunorosa1440.github.io/battlelinemedieval/
 
-- Menu com Battle Line, Batalha Campal (variante de guerra), Continuar e Definições
+- Menu com Battle Line, Conquista (variante de guerra num mapa 3×3), Continuar e Definições
 - Português e inglês
 - Variante de terreno, regra avançada e modo horizontal
 - Prova de reivindicação automática e IA que joga tropas e táticas
