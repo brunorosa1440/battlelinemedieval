@@ -95,6 +95,7 @@ body.land .menu.hasbg .mnav{padding:8px}
   <nav class="mnav">
     <button class="btn mb" data-btn="mnew" data-t="menuNew"></button>
     <button class="btn mb" data-btn="mwar" id="bWar"></button>
+    <button class="btn mb" data-btn="mwg" id="bWG"></button>
     <button class="btn alt mb" data-btn="mcont" id="bCont" data-t="menuCont"></button>
     <button class="btn alt mb" data-btn="mset" data-t="menuSet"></button>
   </nav>
@@ -243,6 +244,26 @@ body.land .zone:has(.mc) .chip.mc{height:20px}body.land .zone:has(.mc) .chip.mc.
 .forms.war .fm b{font-size:16px;width:auto}.forms.war .fm{gap:8px}
 body.land .forms.war .fm b{font-size:12px;width:auto}
 .chip.wsel{outline:3px solid #fff;outline-offset:1px}
+.board.kgrid{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:none;min-width:0;max-width:720px;margin:0 auto;gap:3px;padding:6px}
+.kc{aspect-ratio:4/3;border-radius:6px;background:rgba(0,0,0,.2);display:flex;position:relative;cursor:pointer;min-height:0}
+.kc.obj{box-shadow:inset 0 0 0 2px var(--gold)}.kc.ob0{background:rgba(127,195,232,.35)}.kc.ob1{background:rgba(200,64,44,.4)}
+.kc.rv{border-bottom:5px solid #4a90c2}.kc.mud{background:rgba(110,80,40,.65)}
+.kc.mv{outline:2px dashed var(--gold);outline-offset:-2px;background:rgba(230,180,58,.22)}
+.kc.at{outline:3px solid #ff6b5a;outline-offset:-1px;animation:pulse 1s infinite alternate}
+.ku{flex:1;border-radius:5px;background:var(--c) center 12%/cover no-repeat;border:2px solid;display:flex;align-items:flex-start;padding:2px;position:relative;min-width:0;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.ku.p0{border-color:#7fc3e8}.ku.p1{border-color:#ff6b5a}
+.ku b{background:var(--c);color:var(--f);font-size:14px;font-weight:800;min-width:18px;line-height:18px;text-align:center;border-radius:3px;padding:0 2px}
+.ku:not(.art) b{margin:auto;font-size:20px;background:none}
+.ku.done{filter:grayscale(.7) brightness(.7)}.ku.sel{box-shadow:0 0 0 3px #fff}
+.ku i{position:absolute;right:2px;bottom:1px;font-style:normal;font-size:11px;font-weight:800;background:#0b1712;color:#fff;border-radius:3px;padding:0 3px}
+.dice{font-size:20px}.die{display:inline-block;min-width:34px;padding:2px 6px;border-radius:6px;background:#fff;color:#111;border:2px solid #111;font-weight:800;text-align:center}
+@media(max-width:600px){.ku b{font-size:12px;min-width:14px;line-height:15px}.ku:not(.art) b{font-size:15px}.board.kgrid{gap:2px;padding:3px}}
+body.land.wg #app{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"t t" "s s" "b r" "b h" "b f";align-content:start;align-items:start}
+body.land.wg .top{grid-area:t}body.land.wg .status{grid-area:s}body.land.wg .boardwrap{grid-area:b}body.land.wg .bar{grid-area:r}body.land.wg .hand{grid-area:h;max-width:none;flex-wrap:wrap;justify-content:flex-start}body.land.wg .forms{grid-area:f;flex-direction:row;flex-wrap:wrap}
+body.land.wg .aihand,body.land.wg .msg,body.land.wg .info{display:none}
+body.land .board.kgrid{width:calc((var(--ah,390px) - 44px)*1.0);max-width:none;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;padding:3px}
+body.land .ku b{font-size:11px;min-width:13px;line-height:14px}body.land .ku:not(.art) b{font-size:13px}
+
 body.land .forms{order:3;flex:none;flex-direction:column;flex-wrap:nowrap;gap:2px;padding:2px 6px;margin:0}
 body.land .fm{padding:1px 5px;gap:4px}body.land .fm b{font-size:13px;width:64px}body.land .fm small{display:none}
 body.land .forms .shd{width:15px;height:15px;font-size:10px;padding-bottom:2px}
@@ -730,7 +751,7 @@ function barHTML(){const s=S();
  else r+=`<span>${s.yourTurn(OPT.adv&&!G.played)}</span>`;
  if(!canPlayTroop(0))r+=`<button class="btn alt" data-btn="pass">${s.pass}</button>`;
  return r}
-function render(){if(typeof document==='undefined')return;if(GAME==='war'){if(W)renderWar();return}if(!G)return;const T=targets(),s=S();
+function render(){if(typeof document==='undefined')return;if(GAME==='wg'){if(K)renderWG();return}document.body.classList.remove('wg');$('board').classList.remove('kgrid');if(GAME==='war'){if(W)renderWar();return}if(!G)return;const T=targets(),s=S();
  $('forms').classList.remove('war');$('rulesbox').innerHTML=s.rules;
  $('status').innerHTML=`<span class="who ${G.turn===0&&G.over===null?'me':''}">${G.over!==null?s.stOver:G.turn?s.stAI:s.stMe}</span><span>${s.stFields(score(0),score(1))}</span><span class="nl">${s.stDecks(G.deck.length,G.tdeck.length)}</span><span>${s.stHand(G.hands[1].length,G.hands[1].filter(c=>c.k!=='troop').length)}</span><span>${s.stTac(G.tU[0],G.tU[1])}</span>`;
  $('aihand').innerHTML=G.hands[1].map(c=>`<span class="back ${c.k==='troop'?'':'t'}"></span>`).join('');
@@ -1039,11 +1060,275 @@ function warBtn(n){const s=W;
   if(c.t==='SCO'){aSco(s,0,c);return wAfter()}
   aTac(s,0,c);wl(s,WS().lTac(0,tN(c.t),''));WMODE={m:c.t==='SUP'?'sup':'red',left:2};return render()}}
 
+/* ===================== WARGAME (grelha 8×10) ===================== */
+let K=null,KSEL=null,KMODE=null,KPEND=null;
+const KR=10,KC=8,KOBJ=[[4,1],[4,4],[5,3],[5,6]],KMOV=[0,2,2,2,2,2,2,4,3,3,3];
+const KT={
+pt:{name:'Wargame',menu:'Jogar Wargame (grelha 8×10)',
+ short:['','Moral','Tiro 4','Tiro 3','Lanças','Caçadores','Firme','Carga +1','Carga +3','Comando','Comandante'],
+ abil:['','Moral: as tuas unidades ao lado dele têm +1 a atacar e a defender.','Tiro (alcance 4). Frágeis: −2 a defender contra cavalaria.','Tiro (alcance 3), +3 contra armadura (6, 8, 10). Preparar defesa dá +3.','Muro de lanças: +5 a defender e +2 a atacar contra cavalaria; a cavalaria não carrega contra eles.','Caçadores: +2 contra Arqueiros e Besteiros.','Firme: nunca recua.','Carga: pode marchar e atacar na mesma ativação, +1 se andou 2 ou mais casas.','Carga: pode marchar e atacar na mesma ativação, +3 se andou 2 ou mais casas.','Comando: enquanto estiver no campo tens 4 pontos de comando.','Comandante: as tuas unidades ao lado dela têm +1.'],
+ ter:{CAS:'Muralhas: as unidades na tua primeira fila têm +2 a defender.',FOR:'Fortins: quem defende numa casa de objetivo tem +2.',TOW:'No fim de cada turno, quem tiver mais objetivos compra 1 carta extra.',RIV:'Um rio corre a meio do campo: atravessá-lo acaba o movimento, e não há carga através dele.',FIE:'Campo aberto: a cavalaria tem +1 de movimento.',WOO:'Bosque: os atiradores têm −2 de alcance.',WAT:'Torre de vigia: os atiradores têm +1 de alcance.',MAR:'Pântanos: todas as unidades têm −1 de movimento (mínimo 1).',HIL:'Colinas: quem defende tem +1.'},
+ tac:{KE:'Recrutas o Rei (poder 10, movimento 3) nas tuas 2 primeiras filas; as tuas unidades ao lado dele têm +1.',KF:'Recrutas o Rei (poder 10, movimento 3) nas tuas 2 primeiras filas; as tuas unidades ao lado dele têm +1.',MER:'Recrutas uma cavalaria de poder 8, movimento 3, com Carga +3.',SUP:'Recrutas 2 tropas da mão com um só ponto.',FOG:'Até ao fim do turno ninguém dispara.',MUD:'Escolhe uma casa: ela e as 8 à volta custam o movimento todo até ao fim do turno.',SCO:'Compras 2 cartas da Reserva.',RED:'Ativas outra vez uma unidade que já ativaste neste turno.',DES:'Eliminas uma unidade inimiga de poder 5 ou menos.',TRA:'Uma unidade inimiga de poder 5 ou menos passa para o teu lado, na mesma casa.'},
+ rules:'<ol><li><b>Objetivo:</b> no fim de um turno, controlar <b>3 dos 4 objetivos</b> (casas douradas) no fim de 2 turnos seguidos, ter eliminado <b>30 de poder</b> inimigo, ou deixar a IA sem tropas no campo.</li><li>Cada turno tens <b>3 pontos de comando</b> e gastas um de cada vez, alternando com a IA. Cada ponto ativa uma unidade (Marchar, Atacar ou Preparar defesa), recruta uma tropa da mão para as tuas 2 últimas filas, ou joga uma tática.</li><li>Não se atravessam unidades nem se anda na diagonal. Ataque corpo a corpo à casa ao lado; Arqueiros e Besteiros disparam à distância.</li><li><b>Combate:</b> poder + dado + modificadores de cada lado. Ganhar por 4 ou mais elimina; por 1 a 3 faz recuar; perder por 4 ou mais em corpo a corpo faz o atacante recuar. Sem casa livre para recuar, a unidade é eliminada.</li><li>Uma unidade que acaba a ativação num objetivo conquista-o e dá-te uma tática.</li><li>No fim do turno compras 1 tropa da Reserva (máximo 5 na mão).</li></ol>',
+ deploy:n=>`Mobilização: coloca ${n} tropa(s) nas tuas 2 filas de baixo. Escolhe uma carta da mão e depois uma casa.`,autoB:'Colocar automaticamente',
+ your:(a,b)=>`A tua vez de ativar. Pontos: tu ${a} · IA ${b}. Toca numa unidade tua, numa carta da mão, ou passa.`,
+ selU:'Toca numa casa dourada para marchar, num inimigo a vermelho para atacar, ou prepara a defesa.',charge:'Carga: podes atacar já um inimigo ao lado, ou terminar.',noAtk:'Não atacar',prep:'Preparar defesa',pass:'Passar o resto do turno',cancel:'Cancelar',
+ recr:'Toca numa casa livre das tuas 2 filas de baixo.',tgtE:'Toca numa unidade inimiga destacada.',tgtSq:'Toca numa casa.',playB:n=>`Jogar ${n}`,supM:n=>`Tropas de Apoio: recruta mais ${n}.`,redM:'Redistribuir: toca numa unidade tua já ativada.',done:'Terminar',
+ think:'A IA está a decidir…',stTurn:(n)=>`Turno ${n}`,stTer:t=>`Terreno: ${t}`,stPts:(a,b)=>`Pontos de comando: <b>${a}</b> tu · <b>${b}</b> IA`,stObj:(a,b)=>`Objetivos: <b>${a}</b> tu · <b>${b}</b> IA (3 em 2 turnos ganha)`,stKill:(a,b)=>`Baixas causadas: <b>${a}</b> tu · <b>${b}</b> IA (30 ganha)`,
+ win:'Vitória! O campo é teu.',lose:'Derrota: a IA ganhou a batalha.',tie:'Empate.',
+ atkT:'Ataque',you:'Tu',ai:'IA',power:'Poder',half:'Poder (metade, contra tiro)',dice:'Dado',total:'Total',roll:'Lançar o dado',close:'Fechar',
+ lab:{charge:'Carga',flank:'Flanco',drum:'Moral (tamboreiros)',cmd:'Comandante',pikeA:'Lanças contra cavalaria',hunt:'Caçadores',pierce:'Fura armadura',prep:'Defesa preparada',pikeD:'Muro de lanças',frail:'Frágeis contra cavalaria',cas:'Muralhas',fort:'Fortim',hill:'Colinas'},
+ odds:(e,r,t,p,c)=>`Hipóteses: eliminar ${e}% · fazer recuar ${r}% · nada ${t}% · repelido ${p}%${c?` · contra-ataque ${c}%`:''}`,
+ res:{elim:'Defensor eliminado!',ret:'O defensor recua 1 casa.',retX:'Sem casa para recuar: eliminado!',firm:'A Infantaria Pesada é firme e não recua.',tie:'Empate: ficam os dois.',rep:'Ataque repelido.',cnt:'Contra-ataque: o atacante recua.',cntX:'Contra-ataque: sem casa para recuar, o atacante é eliminado!'},
+ lMove:(p,u,a)=>`${p?'A IA marchou':'Marchaste'} ${u} para ${a}.`,lAtk:(p,u,t,a,d,r)=>`${p?'A IA atacou':'Atacaste'} ${t} com ${u}: ${a} contra ${d}. ${r}`,lPrep:(p,u)=>`${p?'A IA preparou':'Preparaste'} a defesa de ${u}.`,
+ lRec:(p,u)=>`${p?'A IA recrutou':'Recrutaste'} ${u}.`,lObj:(p,t)=>`${p?'A IA conquistou':'Conquistaste'} um objetivo${t?` e ${p?'ganhou':'ganhaste'} uma tática`:''}.`,lTac:(p,n)=>`${p?'A IA jogou':'Jogaste'} ${n}.`,lPass:p=>p?'A IA passou.':'Passaste.',lTurn:n=>`— Turno ${n} —`,
+ lWin:(p,why)=>`${p?'A IA ganhou':'Ganhaste'}: ${why}.`,why:{obj:'3 objetivos',kill:'30 de poder eliminado',wipe:'o inimigo ficou sem tropas',time:'contagem final'},sq:(r,c)=>`${'ABCDEFGH'[c]}${r+1}`,
+ refT:'Tropas no Wargame',mv:'mov.',rng:'alcance'},
+en:{name:'Wargame',menu:'Play Wargame (8×10 grid)',
+ short:['','Morale','Shot 4','Shot 3','Pikes','Hunters','Steady','Charge +1','Charge +3','Command','Commander'],
+ abil:['','Morale: your units next to it get +1 attacking and defending.','Shot (range 4). Fragile: −2 defending against cavalry.','Shot (range 3), +3 against armour (6, 8, 10). Prepare defence gives +3.','Pike wall: +5 defending and +2 attacking against cavalry; cavalry cannot charge them.','Hunters: +2 against Archers and Crossbowmen.','Steady: never retreats.','Charge: may march and attack in the same activation, +1 after moving 2 or more squares.','Charge: may march and attack in the same activation, +3 after moving 2 or more squares.','Command: while on the field you have 4 command points.','Commander: your units next to it get +1.'],
+ ter:{CAS:'Walls: units on your first row get +2 defending.',FOR:'Strongpoints: a unit defending on an objective square gets +2.',TOW:'At the end of each turn, whoever holds more objectives draws 1 extra card.',RIV:'A river runs across the middle: crossing it ends the move, and there is no charge across it.',FIE:'Open ground: cavalry gets +1 movement.',WOO:'Woodland: shooters get −2 range.',WAT:'Watchtower: shooters get +1 range.',MAR:'Marshes: all units get −1 movement (minimum 1).',HIL:'Hills: the defender gets +1.'},
+ tac:{KE:'Recruit the King (power 10, move 3) on your 2 back rows; your units next to him get +1.',KF:'Recruit the King (power 10, move 3) on your 2 back rows; your units next to him get +1.',MER:'Recruit a power-8 cavalry, move 3, with Charge +3.',SUP:'Recruit 2 troops from your hand with one point.',FOG:'Until the end of the turn nobody shoots.',MUD:'Choose a square: it and the 8 around it cost all movement until the end of the turn.',SCO:'Draw 2 cards from your Reserve.',RED:'Activate again a unit you already activated this turn.',DES:'Eliminate an enemy unit of power 5 or less.',TRA:'An enemy unit of power 5 or less switches to your side, on the same square.'},
+ rules:'<ol><li><b>Goal:</b> at the end of a turn, hold <b>3 of the 4 objectives</b> (gold squares) at the end of 2 turns in a row, have eliminated <b>30 power</b> of enemies, or leave the AI with no troops on the field.</li><li>Each turn you have <b>3 command points</b> and spend them one at a time, alternating with the AI. Each point activates a unit (March, Attack or Prepare defence), recruits a troop from your hand to your 2 back rows, or plays a tactic.</li><li>No moving through units and no diagonals. Melee attacks hit the next square; Archers and Crossbowmen shoot at range.</li><li><b>Combat:</b> power + die + modifiers on each side. Win by 4 or more to eliminate; by 1 to 3 to push back; losing a melee by 4 or more pushes the attacker back. A unit with no free square to retreat to is eliminated.</li><li>A unit ending its activation on an objective takes it and gives you a tactic.</li><li>At the end of the turn you draw 1 troop from your Reserve (5 in hand at most).</li></ol>',
+ deploy:n=>`Deployment: place ${n} troop(s) on your 2 bottom rows. Choose a card from your hand, then a square.`,autoB:'Place automatically',
+ your:(a,b)=>`Your activation. Points: you ${a} · AI ${b}. Tap one of your units, a card in your hand, or pass.`,
+ selU:'Tap a gold square to march, a red enemy to attack, or prepare defence.',charge:'Charge: you may attack an adjacent enemy now, or finish.',noAtk:'Do not attack',prep:'Prepare defence',pass:'Pass the rest of the turn',cancel:'Cancel',
+ recr:'Tap a free square on your 2 bottom rows.',tgtE:'Tap a highlighted enemy unit.',tgtSq:'Tap a square.',playB:n=>`Play ${n}`,supM:n=>`Support Troops: recruit ${n} more.`,redM:'Redeploy: tap one of your units already activated.',done:'Done',
+ think:'The AI is deciding…',stTurn:n=>`Turn ${n}`,stTer:t=>`Terrain: ${t}`,stPts:(a,b)=>`Command points: <b>${a}</b> you · <b>${b}</b> AI`,stObj:(a,b)=>`Objectives: <b>${a}</b> you · <b>${b}</b> AI (3 for 2 turns wins)`,stKill:(a,b)=>`Losses inflicted: <b>${a}</b> you · <b>${b}</b> AI (30 wins)`,
+ win:'Victory! The field is yours.',lose:'Defeat: the AI won the battle.',tie:'Draw.',
+ atkT:'Attack',you:'You',ai:'AI',power:'Power',half:'Power (half, against shooting)',dice:'Die',total:'Total',roll:'Roll the die',close:'Close',
+ lab:{charge:'Charge',flank:'Flank',drum:'Morale (drummers)',cmd:'Commander',pikeA:'Pikes against cavalry',hunt:'Hunters',pierce:'Armour piercing',prep:'Prepared defence',pikeD:'Pike wall',frail:'Fragile against cavalry',cas:'Walls',fort:'Strongpoint',hill:'Hills'},
+ odds:(e,r,t,p,c)=>`Odds: eliminate ${e}% · push back ${r}% · nothing ${t}% · repelled ${p}%${c?` · counter-attack ${c}%`:''}`,
+ res:{elim:'Defender eliminated!',ret:'The defender retreats 1 square.',retX:'No square to retreat to: eliminated!',firm:'Heavy Infantry is steady and does not retreat.',tie:'Tie: both stay.',rep:'Attack repelled.',cnt:'Counter-attack: the attacker retreats.',cntX:'Counter-attack: no square to retreat to, the attacker is eliminated!'},
+ lMove:(p,u,a)=>`${p?'The AI marched':'You marched'} ${u} to ${a}.`,lAtk:(p,u,t,a,d,r)=>`${p?'The AI attacked':'You attacked'} ${t} with ${u}: ${a} against ${d}. ${r}`,lPrep:(p,u)=>`${p?'The AI prepared':'You prepared'} ${u}'s defence.`,
+ lRec:(p,u)=>`${p?'The AI recruited':'You recruited'} ${u}.`,lObj:(p,t)=>`${p?'The AI took':'You took'} an objective${t?` and ${p?'gained':'gained'} a tactic`:''}.`,lTac:(p,n)=>`${p?'The AI played':'You played'} ${n}.`,lPass:p=>p?'The AI passed.':'You passed.',lTurn:n=>`— Turn ${n} —`,
+ lWin:(p,why)=>`${p?'The AI won':'You won'}: ${why}.`,why:{obj:'3 objectives',kill:'30 power eliminated',wipe:'the enemy has no troops left',time:'final count'},sq:(r,c)=>`${'ABCDEFGH'[c]}${r+1}`,
+ refT:'Troops in the Wargame',mv:'move',rng:'range'}};
+const KS=()=>KT[LANG];
+const kType=c=>c.k==='troop'?c.v:c.t==='MER'?8:10;
+const kIsT=(u,v)=>u.card.k==='troop'&&u.card.v===v;
+const kPow=u=>unitBase(u.card);
+const kAt=(r,c)=>K.units.find(u=>u.r===r&&u.c===c)||null;
+const kIn=(r,c)=>r>=0&&r<KR&&c>=0&&c<KC;
+const kAdj=u=>[[u.r-1,u.c],[u.r+1,u.c],[u.r,u.c-1],[u.r,u.c+1]].map(([r,c])=>kIn(r,c)?kAt(r,c):null).filter(Boolean);
+const kDist=(a,b)=>Math.abs(a.r-b.r)+Math.abs(a.c-b.c);
+const kObjIdx=(r,c)=>KOBJ.findIndex(([a,b])=>a===r&&b===c);
+const kBack=p=>p===0?[8,9]:[0,1];
+const kFirst=p=>p===0?9:0;
+const kName=u=>`${uname(u.card)}${u.p?' ('+KS().ai+')':''}`;
+const kl=m=>{K.log.unshift(m);if(K.log.length>150)K.log.pop()};
+function kMov(u){let m=KMOV[kType(u.card)];if(K.ter==='FIE'&&isCav(u.card))m++;if(K.ter==='MAR')m=Math.max(1,m-1);return m}
+function kRange(u){if(u.card.k!=='troop'||(u.card.v!==2&&u.card.v!==3))return 0;let r=u.card.v===2?4:3;if(K.ter==='WOO')r-=2;if(K.ter==='WAT')r++;return Math.max(1,r)}
+const kRiver=(r1,r2)=>K.ter==='RIV'&&((r1<=4&&r2>=5)||(r1>=5&&r2<=4));
+const kMud=(r,c)=>K.mud!==null&&Math.abs(r-K.mud[0])<=1&&Math.abs(c-K.mud[1])<=1;
+function kReach(u){const out=new Map(),q=[[u.r,u.c,0]],seen=new Set([u.r*KC+u.c]),m=kMov(u);
+ while(q.length){const[r,c,d]=q.shift();if(d>=m)continue;
+  for(const[nr,nc]of[[r-1,c],[r+1,c],[r,c-1],[r,c+1]]){if(!kIn(nr,nc)||kAt(nr,nc))continue;const k=nr*KC+nc;if(seen.has(k))continue;seen.add(k);out.set(k,d+1);
+   if(!kRiver(r,nr)&&!kMud(nr,nc))q.push([nr,nc,d+1])}}
+ return out}
+const kEngaged=u=>kAdj(u).some(x=>x.p!==u.p);
+function kTargets(u,ranged){if(ranged){const R=kRange(u);if(!R||K.fog||kEngaged(u))return[];return K.units.filter(x=>x.p!==u.p&&kDist(x,u)<=R)}
+ return kAdj(u).filter(x=>x.p!==u.p)}
+function kMods(att,def,ranged,charge){const L=KS().lab,A=[],D=[],at=kType(att.card),dt=kType(def.card);
+ const aP=kPow(att),dP=ranged?Math.ceil(kPow(def)/2):kPow(def);
+ if(charge&&!kIsT(def,4))A.push([L.charge,at===7?1:3]);
+ if(!ranged){const fl=kAdj(def).filter(x=>x.p===att.p&&x!==att).length;if(fl)A.push([L.flank,fl])}
+ const bon=(u,arr)=>{if(kAdj(u).some(x=>x.p===u.p&&kIsT(x,1)))arr.push([L.drum,1]);if(kAdj(u).some(x=>x.p===u.p&&kType(x.card)===10))arr.push([L.cmd,1])};
+ bon(att,A);bon(def,D);
+ if(kIsT(att,4)&&isCav(def.card))A.push([L.pikeA,2]);
+ if(kIsT(att,5)&&(kIsT(def,2)||kIsT(def,3)))A.push([L.hunt,2]);
+ if(kIsT(att,3)&&(dt===6||dt===8||dt===10))A.push([L.pierce,3]);
+ if(def.prep)D.push([L.prep,def.prep]);
+ if(kIsT(def,4)&&isCav(att.card))D.push([L.pikeD,5]);
+ if(kIsT(def,2)&&isCav(att.card))D.push([L.frail,-2]);
+ if(K.ter==='CAS'&&def.r===kFirst(def.p))D.push([L.cas,2]);
+ if(K.ter==='FOR'&&kObjIdx(def.r,def.c)>=0)D.push([L.fort,2]);
+ if(K.ter==='HIL')D.push([L.hill,1]);
+ const sa=aP+A.reduce((x,y)=>x+y[1],0),sd=dP+D.reduce((x,y)=>x+y[1],0);return{A,D,aP,dP,sa,sd,base:sa-sd}}
+function kOdds(base,ranged){let e=0,r=0,t=0,p=0,c=0;for(let a=1;a<=6;a++)for(let b=1;b<=6;b++){const d=base+a-b;if(d>=4)e++;else if(d>=1)r++;else if(d===0)t++;else if(d>-4||ranged)p++;else c++}return{e:e/36,r:r/36,t:t/36,p:p/36,c:c/36}}
+function kKill(u,by){K.units=K.units.filter(x=>x!==u);K.disc.push(u.card);K.killed[by]+=kPow(u)}
+function kPush(u,from){const dr=Math.sign(u.r-from.r),dc=Math.sign(u.c-from.c);let opts;
+ const back=u.p===0?1:-1;
+ if(Math.abs(u.r-from.r)>Math.abs(u.c-from.c))opts=[[u.r+dr,u.c]];else if(Math.abs(u.r-from.r)<Math.abs(u.c-from.c))opts=[[u.r,u.c+dc]];else opts=[[u.r+back,u.c]];
+ const[r,c]=opts[0];if(kIn(r,c)&&!kAt(r,c)){u.r=r;u.c=c;return true}return false}
+function kAttack(att,def,ranged,charge,dice){const m=kMods(att,def,ranged,charge),da=dice?dice[0]:1+Math.floor(Math.random()*6),dd=dice?dice[1]:1+Math.floor(Math.random()*6);
+ const d=m.base+da-dd,R=KS().res;let res;
+ if(d>=4){kKill(def,att.p);res=R.elim}
+ else if(d>=1){if(kIsT(def,6))res=R.firm;else if(kPush(def,att))res=R.ret;else{kKill(def,att.p);res=R.retX}}
+ else if(d===0)res=R.tie;
+ else if(d>-4||ranged)res=R.rep;
+ else{if(kPush(att,def))res=R.cnt;else{kKill(att,def.p);res=R.cntX}}
+ return{m,da,dd,ta:m.sa+da,td:m.sd+dd,res,att,def,ranged}}
+function kTakeObj(u){const i=kObjIdx(u.r,u.c);if(i<0||!K.units.includes(u)||K.obj[i]===u.p)return;K.obj[i]=u.p;let t=null;if(K.tdeck.length){t=K.tdeck.pop();K.hand[u.p].push(t)}kl(KS().lObj(u.p,!!t))}
+const kHasBanner=p=>K.units.some(u=>u.p===p&&kIsT(u,9));
+const kObjCount=p=>K.obj.filter(x=>x===p).length;
+const kTroopsInHand=p=>K.hand[p].filter(c=>c.k==='troop').length;
+function kFreeBack(p){const o=[];for(const r of kBack(p))for(let c=0;c<KC;c++)if(!kAt(r,c))o.push([r,c]);return o}
+function kPlace(p,card,r,c){const u={id:card.id,card,p,r,c,act:false,prep:0};K.units.push(u);return u}
+/* mobilização */
+function kAutoDeploy(p){const h=K.hand[p],need=7-K.units.filter(u=>u.p===p).length;if(need<=0)return;
+ const pri=c=>c.v+((c.v===2||c.v===3)?6:0)+(c.v===4?4:0);
+ const pick=h.filter(c=>c.k==='troop').sort((a,b)=>pri(b)-pri(a)).slice(0,need);
+ const front=p===0?8:1,back=p===0?9:0;const fs=[1,3,5,7,2,4,6,0],bs=[2,4,6,3,5,1,7,0];
+ for(const c of pick){const isF=[1,4,5,6].includes(c.v);const rows=isF?[front,back]:[back,front];let done=false;
+  for(const r of rows){for(const col of(r===front?fs:bs))if(!kAt(r,col)){kPlace(p,c,r,col);h.splice(h.indexOf(c),1);done=true;break}if(done)break}}}
+function newWG(){mk();GAME='wg';KSEL=null;KMODE=null;KPEND=null;
+ const cols=[[0,1,4],[2,3,5]],tr=ALL.filter(c=>c.k==='troop');
+ K={ter:shuf(['CAS','FOR','TOW','RIV','FIE','WOO','WAT','MAR','HIL'])[0],units:[],hand:[[],[]],deck:[shuf(tr.filter(c=>cols[0].includes(c.c))),shuf(tr.filter(c=>cols[1].includes(c.c)))],tdeck:shuf(ALL.filter(c=>c.k==='tac')),disc:[],obj:[null,null,null,null],killed:[0,0],streak:[0,0],turn:1,init:Math.random()<.5?0:1,actor:0,pts:[0,0],phase:'deploy',over:null,log:[],fog:false,mud:null,msg:''};
+ for(const p of[0,1])for(let k=0;k<10;k++)K.hand[p].push(K.deck[p].pop());
+ kAutoDeploy(1);if(AUTO){kAutoDeploy(0);return kBegin()}render()}
+function kBegin(){K.phase='play';kl(KS().lTurn(1));kStartTurn()}
+function kStartTurn(){for(const u of K.units)u.act=false;K.fog=false;K.mud=null;K.pts=[3+(kHasBanner(0)?1:0),3+(kHasBanner(1)?1:0)];K.actor=K.init;KSEL=null;KMODE=null;kNext()}
+function kNext(){if(K.over!==null)return render();
+ if(!K.pts[0]&&!K.pts[1])return kEndTurn();
+ if(!K.pts[K.actor])K.actor=1-K.actor;
+ render();if(K.actor===1||AUTO)setTimeout(()=>kAI(K.actor),AUTO?0:650)}
+function kSpend(p){K.pts[p]=Math.max(0,K.pts[p]-1);K.actor=1-p;KSEL=null;KMODE=null}
+let KHOLD=2;
+function kWinner(){for(const p of[0,1])K.streak[p]=kObjCount(p)>=3?K.streak[p]+1:0;const ok=p=>{if(K.streak[p]>=KHOLD)return'obj';if(K.killed[p]>=30)return'kill';if(!K.units.some(u=>u.p===1-p)&&!K.hand[1-p].some(c=>c.k==='troop')&&!K.deck[1-p].length)return'wipe';if(!K.units.some(u=>u.p===1-p))return'wipe';return null};
+ const a=ok(0),b=ok(1);if(a&&!b)return[0,a];if(b&&!a)return[1,b];if(a&&b){const x=kObjCount(0)-kObjCount(1)||K.killed[0]-K.killed[1];return[x>0?0:x<0?1:'tie',a]}return null}
+function kEndTurn(){for(const p of[0,1]){let n=1;if(K.ter==='TOW'&&kObjCount(p)>kObjCount(1-p))n++;while(n-->0&&K.deck[p].length&&kTroopsInHand(p)<5)K.hand[p].push(K.deck[p].pop())}
+ const w=kWinner();if(w){K.over=w[0];kl(KS().lWin(w[0]===1?1:0,KS().why[w[1]]));return render()}
+ if(K.turn>=40){const x=kObjCount(0)-kObjCount(1)||K.killed[0]-K.killed[1];K.over=x>0?0:x<0?1:'tie';kl(KS().lWin(K.over===1?1:0,KS().why.time));return render()}
+ K.turn++;K.init=1-K.init;kl(KS().lTurn(K.turn));kStartTurn()}
+/* ações base */
+function kDoMove(u,r,c){u.r=r;u.c=c;kl(KS().lMove(u.p,kName(u),KS().sq(r,c)))}
+function kDoAttack(u,t,ranged,charge,dice){const R=kAttack(u,t,ranged,charge,dice);kl(KS().lAtk(u.p,kName(u),kName(t),R.ta,R.td,R.res));K.last=R;return R}
+function kActivate(u){u.act=true;u.prep=0}
+/* IA */
+function kThreat(u,r,c){const or=u.r,oc=u.c;u.r=r;u.c=c;let t=0;
+ for(const e of K.units){if(e.p===u.p)continue;const d=kDist(e,u);const R=kRange(e);
+  if(R&&d<=R&&!K.fog){const o=kOdds(kMods(e,u,true,false).base,true);t+=o.e*kPow(u)+o.r*1.5}
+  else if(!R&&d<=kMov(e)+1){const o=kOdds(kMods(e,u,false,isCav(e.card)&&d>=3).base,false);t+=(o.e*kPow(u)+o.r*1.5)*(d===1?1:.6)}}
+ u.r=or;u.c=oc;return t}
+function kPosVal(u,r,c){const p=u.p;let v=0;const oi=kObjIdx(r,c);if(oi>=0)v+=K.obj[oi]===p?6:14;
+ const tgt=KOBJ.filter((o,i)=>K.obj[i]!==p);const R=kRange(u);
+ if(R){const en=K.units.filter(e=>e.p!==p);const inR=en.some(e=>Math.abs(e.r-r)+Math.abs(e.c-c)<=R);const adjE=en.some(e=>Math.abs(e.r-r)+Math.abs(e.c-c)===1);v+=(inR?4:0)-(adjE?4:0);
+  if(!inR&&en.length)v-=.6*Math.min(...en.map(e=>Math.abs(e.r-r)+Math.abs(e.c-c)))}
+ else if(tgt.length)v-=1.7*Math.min(...tgt.map(([a,b])=>Math.abs(a-r)+Math.abs(b-c)));
+ else{const en=K.units.filter(e=>e.p!==p);if(en.length)v-=.8*Math.min(...en.map(e=>Math.abs(e.r-r)+Math.abs(e.c-c)))}
+ return v-.85*kThreat(u,r,c)}
+function kAtkVal(u,t,ranged,charge){const o=kOdds(kMods(u,t,ranged,charge).base,ranged),onObj=kObjIdx(t.r,t.c)>=0;
+ return o.e*(kPow(t)*1.6+(onObj?10:0)+3)+o.r*(kPow(t)*.25+(onObj?6:0)+1)-o.c*kPow(u)*.8}
+function kAI(p){if(!K||K.over!==null||K.actor!==p||K.phase!=='play'||GAME!=='wg')return;
+ let best=-1e9,act=null;const cand=(v,f)=>{v+=Math.random()*.3;if(v>best){best=v;act=f}};
+ for(const u of K.units){if(u.p!==p||u.act)continue;const cur=kPosVal(u,u.r,u.c);
+  for(const t of kTargets(u,!!kRange(u)))cand(kAtkVal(u,t,!!kRange(u),false),()=>{kActivate(u);kDoAttack(u,t,!!kRange(u),false)});
+  const reach=kReach(u),or=u.r,oc=u.c;
+  for(const[k,d]of reach){const r=Math.floor(k/KC),c=k%KC;const pv=kPosVal(u,r,c);cand(pv-cur,()=>{kActivate(u);kDoMove(u,r,c);kTakeObj(u)});
+   if(isCav(u.card)){u.r=r;u.c=c;const ch=d>=2&&!kRiver(or,r);for(const t of kAdj(u).filter(x=>x.p!==p))cand(pv-cur+kAtkVal(u,t,false,ch),()=>{kActivate(u);kDoMove(u,r,c);kDoAttack(u,t,false,ch);kTakeObj(u)});u.r=or;u.c=oc}}
+  const th=kThreat(u,u.r,u.c);if(th>1.5){const pr=kIsT(u,3)?3:2;u.prep=pr;const th2=kThreat(u,u.r,u.c);u.prep=0;cand((th-th2)*.9,()=>{kActivate(u);u.prep=pr;kl(KS().lPrep(p,kName(u)))})}}
+ const fb=kFreeBack(p);
+ if(fb.length){const tr=K.hand[p].filter(c=>c.k==='troop').sort((a,b)=>b.v-a.v)[0];if(tr){const sq=fb.sort((a,b)=>(p===1?b[0]-a[0]:a[0]-b[0])||Math.abs(a[1]-3.5)-Math.abs(b[1]-3.5))[0];cand(1+tr.v*.3,()=>{K.hand[p].splice(K.hand[p].indexOf(tr),1);kPlace(p,tr,sq[0],sq[1]);kl(KS().lRec(p,uname(tr)))})}
+  for(const c of K.hand[p].filter(c=>c.k!=='troop'&&isUnitTac(c))){const sq=fb[0];cand(9,()=>{K.hand[p].splice(K.hand[p].indexOf(c),1);kPlace(p,c,sq[0],sq[1]);kl(KS().lTac(p,tN(c.t)))})}}
+ for(const c of K.hand[p].filter(c=>c.k!=='troop')){
+  if(c.t==='DES'||c.t==='TRA'){for(const t of K.units.filter(x=>x.p!==p&&kPow(x)<=5))cand(kPow(t)*1.6+(kObjIdx(t.r,t.c)>=0?8:0),()=>{K.hand[p].splice(K.hand[p].indexOf(c),1);K.disc.push(c);if(c.t==='DES')kKill(t,p);else t.p=p;kl(KS().lTac(p,tN(c.t)))})}
+  if(c.t==='SCO'&&K.deck[p].length)cand(2,()=>{K.hand[p].splice(K.hand[p].indexOf(c),1);K.disc.push(c);for(let k=0;k<2;k++)if(K.deck[p].length)K.hand[p].push(K.deck[p].pop());kl(KS().lTac(p,tN(c.t)))});
+  if(c.t==='SUP'&&fb.length>=2&&kTroopsInHand(p)>=2)cand(9,()=>{K.hand[p].splice(K.hand[p].indexOf(c),1);K.disc.push(c);for(let k=0;k<2;k++){const tr=K.hand[p].filter(x=>x.k==='troop').sort((a,b)=>b.v-a.v)[0],sq=kFreeBack(p)[0];if(tr&&sq){K.hand[p].splice(K.hand[p].indexOf(tr),1);kPlace(p,tr,sq[0],sq[1])}}kl(KS().lTac(p,tN(c.t)))});
+  if(c.t==='FOG'&&K.units.some(e=>e.p!==p&&kRange(e)&&K.units.some(u=>u.p===p&&kDist(u,e)<=kRange(e))))cand(2.5,()=>{K.hand[p].splice(K.hand[p].indexOf(c),1);K.disc.push(c);K.fog=true;kl(KS().lTac(p,tN(c.t)))})}
+ if(!act||best<.2){K.pts[p]=0;K.actor=1-p;kl(KS().lPass(p));return kNext()}
+ const top=K.log[0];act();const add=[];for(const l of K.log){if(l===top)break;add.push(l)}K.msg=add.reverse().join(' ');
+ kSpend(p);kNext()}
+/* interface */
+function kTargetsUI(){const T={mv:new Set(),at:new Set(),sq:new Set()};if(!K||K.over!==null||AUTO)return T;
+ if(K.phase==='deploy'){if(KSEL&&KSEL.h!==undefined)for(const r of kBack(0))for(let c=0;c<KC;c++)if(!kAt(r,c))T.sq.add(r*KC+c);return T}
+ if(K.actor!==0)return T;
+ if(KMODE&&KMODE.m==='charge'){for(const t of kAdj(KMODE.u).filter(x=>x.p===1))T.at.add(t.r*KC+t.c);return T}
+ if(KMODE&&KMODE.m==='red'){for(const u of K.units)if(u.p===0&&u.act)T.sq.add(u.r*KC+u.c);return T}
+ if(KSEL&&KSEL.u){const u=KSEL.u;for(const k of kReach(u).keys())T.mv.add(k);for(const t of kTargets(u,!!kRange(u)))T.at.add(t.r*KC+t.c);return T}
+ if(KSEL&&KSEL.h!==undefined){const c=K.hand[0][KSEL.h];if(!c)return T;
+  if(c.k==='troop'||isUnitTac(c)||(KMODE&&KMODE.m==='sup')){for(const[r,col]of kFreeBack(0))T.sq.add(r*KC+col)}
+  else if(c.t==='DES'||c.t==='TRA'){for(const u of K.units)if(u.p===1&&kPow(u)<=5)T.at.add(u.r*KC+u.c)}
+  else if(c.t==='MUD'){for(let k=0;k<KR*KC;k++)T.sq.add(k)}}
+ return T}
+function kCell(r,c,T){const k=r*KC+c,u=kAt(r,c),oi=kObjIdx(r,c);let cls='kc';
+ if(oi>=0)cls+=' obj'+(K.obj[oi]!==null?' ob'+K.obj[oi]:'');if(K.ter==='RIV'&&r===4)cls+=' rv';if(kMud(r,c))cls+=' mud';
+ if(T.mv.has(k)||T.sq.has(k))cls+=' mv';if(T.at.has(k))cls+=' at';
+ let inner='';if(u){const card=u.card,im=card.k==='troop'?pic('troop',card.v):pic('tac',card.t),hx=card.k==='troop'?HEX[card.c]:['#f3e7c8','#8c1d12'];
+  const sel=KSEL&&KSEL.u===u||(KMODE&&KMODE.u===u);
+  inner=`<div class="ku p${u.p} ${u.act?'done':''} ${sel?'sel':''} ${im?'art':''}" style="--c:${hx[0]};--f:${hx[1]}${im?`;background-image:url('${im}')`:''}" title="${kName(u)} · ${KS().abil[kType(card)]}"><b>${card.k==='troop'?card.v:TAC[card.t].s}</b>${u.prep?`<i>+${u.prep}</i>`:''}</div>`}
+ return`<div class="${cls}" data-sq="${k}">${inner}</div>`}
+function kBar(){const s=KS();
+ if(K.over!==null)return`<strong class="big">${K.over===0?s.win:K.over===1?s.lose:s.tie}</strong><button class="btn" data-btn="g-new">${S().newBtn}</button>`;
+ if(K.phase==='deploy'){const n=7-K.units.filter(u=>u.p===0).length;return`<span>${s.deploy(n)}</span><button class="btn" data-btn="g-auto">${s.autoB}</button>`}
+ if(K.actor!==0||AUTO)return`<span class="think">${s.think}</span>`;
+ if(KMODE&&KMODE.m==='charge')return`<span>${s.charge}</span><button class="btn alt" data-btn="g-nocharge">${s.noAtk}</button>`;
+ if(KMODE&&KMODE.m==='sup')return`<span>${s.supM(KMODE.left)}</span><button class="btn alt" data-btn="g-done">${s.done}</button>`;
+ if(KMODE&&KMODE.m==='red')return`<span>${s.redM}</span><button class="btn alt" data-btn="g-done">${s.cancel}</button>`;
+ if(KSEL&&KSEL.u){const u=KSEL.u;return`<span class="desc"><b>${kName(u)}</b> · ${KS().abil[kType(u.card)]} (${s.mv} ${kMov(u)}${kRange(u)?`, ${s.rng} ${kRange(u)}`:''})</span><span class="hint">${s.selU}</span><button class="btn" data-btn="g-prep">${s.prep}</button><button class="btn alt" data-btn="g-cancel">${s.cancel}</button>`}
+ if(KSEL&&KSEL.h!==undefined){const c=K.hand[0][KSEL.h];let r=`<span class="desc"><b>${uname(c)}</b> · ${c.k==='troop'?KS().abil[c.v]:s.tac[c.t]}</span>`;
+  if(c.k!=='troop'&&['FOG','SCO','SUP','RED'].includes(c.t))r+=`<button class="btn" data-btn="g-play">${s.playB(tN(c.t))}</button>`;
+  else r+=`<span class="hint">${c.k==='troop'||isUnitTac(c)?s.recr:c.t==='MUD'?s.tgtSq:s.tgtE}</span>`;
+  return r+`<button class="btn alt" data-btn="g-cancel">${s.cancel}</button>`}
+ return`<span>${s.your(K.pts[0],K.pts[1])}</span><button class="btn alt" data-btn="g-pass">${s.pass}</button>`}
+function kRef(){const s=KS();return[1,2,3,4,5,6,7,8,9,10].map(v=>`<div class="fm"><span class="shd" style="--c:#d9a520;--f:#2a1d05">${v}</span><b>${s.short[v]}</b></div>`).join('')}
+function renderWG(){const s=KS(),ss=S(),T=kTargetsUI();document.body.classList.add('wg');
+ $('status').innerHTML=`<span class="who ${K.actor===0&&K.over===null?'me':''}">${s.name} · ${s.stTurn(K.turn)}</span><span>${s.stTer(terN(K.ter))}</span><span>${s.stPts(K.pts[0],K.pts[1])}</span><span>${s.stObj(kObjCount(0),kObjCount(1))}</span><span class="nl">${s.stKill(K.killed[0],K.killed[1])}</span>`;
+ $('aihand').innerHTML=K.hand[1].map(c=>`<span class="back ${c.k==='troop'?'':'t'}"></span>`).join('');
+ const b=$('board');b.classList.add('kgrid');b.classList.remove('wide','cmap');
+ let h='';for(let r=0;r<KR;r++)for(let c=0;c<KC;c++)h+=kCell(r,c,T);b.innerHTML=h;
+ $('bar').innerHTML=kBar();$('msg').textContent=K.msg||'';
+ $('hand').innerHTML=K.hand[0].map((c,i)=>hcard(c,i,KSEL&&KSEL.h===i,false)).join('');
+ $('forms').classList.add('war');$('forms').innerHTML=kRef();
+ $('rulesbox').innerHTML=s.rules;
+ $('legend').innerHTML=`<li><b>${terN(K.ter)}</b> · ${s.ter[K.ter]}</li>`;
+ $('log').innerHTML=K.log.map(x=>`<li>${x}</li>`).join('');
+ $('disc').innerHTML=K.disc.length?K.disc.map(c=>c.k==='troop'?`<span class="chip" style="--c:${HEX[c.c][0]};--f:${HEX[c.c][1]}">${c.v}</span>`:`<span class="chip tac">${tN(c.t)}</span>`).join(''):`<span style="color:var(--mut)">${ss.none}</span>`}
+function kSide(lbl,p,base,mods,dice){const s=KS();return`<p><b>${lbl}</b></p><ul><li>${p}: <b>${base}</b></li>${mods.map(([l,v])=>`<li>${l}: <b>${v>0?'+':''}${v}</b></li>`).join('')}${dice!==undefined?`<li>${s.dice}: <b>${dice}</b></li>`:''}</ul>`}
+function kPreview(u,t,ranged,charge){const s=KS(),m=kMods(u,t,ranged,charge),o=kOdds(m.base,ranged),pc=x=>Math.round(x*100);KPEND={u,t,ranged,charge};
+ $('zoom').innerHTML=`<div class="zbox" role="dialog" aria-modal="true"><h3>${s.atkT}: ${uname(u.card)} → ${uname(t.card)}</h3>${kSide(s.you,s.power,m.aP,m.A)}${kSide(s.ai,ranged?s.half:s.power,m.dP,m.D)}<p>${s.total}: ${m.sa} + ${s.dice} · ${m.sd} + ${s.dice}</p><p><b>${s.odds(pc(o.e),pc(o.r),pc(o.t),pc(o.p),ranged?0:pc(o.c))}</b></p><button class="btn" data-btn="g-roll">${s.roll}</button><button class="btn alt" data-btn="g-x">${s.cancel}</button></div>`;placeZoom()}
+function kResultHTML(R){const s=KS(),me=R.att.p===0;
+ const die=n=>`<span class="die">${n}</span>`;
+ return`<div class="zbox" role="dialog" aria-modal="true"><h3>${s.atkT}: ${uname(R.att.card)} → ${uname(R.def.card)}</h3><p class="dice">${me?s.you:s.ai} ${die(R.da)} <b>${R.ta}</b> &nbsp;·&nbsp; ${me?s.ai:s.you} ${die(R.dd)} <b>${R.td}</b></p><p><b>${R.res}</b></p><button class="btn" data-btn="zclose">${s.close}</button></div>`}
+function kHumanDone(){kSpend(0);kNext()}
+function wgClick(e,el){const s=K;if(e.target.closest('#forms'))return kRefZoom();
+ const T=kTargetsUI();const hand=el&&el.dataset.hand!==undefined?+el.dataset.hand:null;
+ if(hand!==null){if(K.phase==='deploy'){if(K.hand[0][hand].k!=='troop')return;KSEL=KSEL&&KSEL.h===hand?null:{h:hand};return render()}
+  if(K.actor!==0||K.over!==null||(KMODE&&KMODE.m!=='sup'))return;const c=K.hand[0][hand];if(KMODE&&KMODE.m==='sup'&&c.k!=='troop')return;KSEL=KSEL&&KSEL.h===hand?null:{h:hand};return render()}
+ const sqEl=e.target.closest('[data-sq]');if(!sqEl)return;const k=+sqEl.dataset.sq,r=Math.floor(k/KC),c=k%KC,u=kAt(r,c);
+ if(K.phase==='deploy'){if(T.sq.has(k)){const card=K.hand[0][KSEL.h];K.hand[0].splice(KSEL.h,1);kPlace(0,card,r,c);KSEL=null;if(K.units.filter(x=>x.p===0).length>=7)return kBegin();}return render()}
+ if(K.actor!==0||K.over!==null)return;
+ if(KMODE&&KMODE.m==='charge'){if(T.at.has(k)){const R=kDoAttack(KMODE.u,u,false,KMODE.ch);kTakeObj(KMODE.u);$('zoom').innerHTML=kResultHTML(R);placeZoom();return kHumanDone()}return}
+ if(KMODE&&KMODE.m==='red'){if(T.sq.has(k)){u.act=false;KMODE=null;KSEL={u};return render()}return}
+ if(KSEL&&KSEL.u){const me=KSEL.u;
+  if(T.at.has(k))return kPreview(me,u,!!kRange(me),false);
+  if(T.mv.has(k)){const d=kReach(me).get(k),or=me.r;kActivate(me);kDoMove(me,r,c);
+   if(isCav(me.card)&&kAdj(me).some(x=>x.p===1)){KMODE={m:'charge',u:me,ch:d>=2&&!kRiver(or,r)};KSEL=null;return render()}
+   kTakeObj(me);return kHumanDone()}
+  if(u&&u.p===0&&!u.act){KSEL={u};return render()}
+  KSEL=null;return render()}
+ if(KSEL&&KSEL.h!==undefined){const card=K.hand[0][KSEL.h];
+  if(T.sq.has(k)&&(card.k==='troop'||isUnitTac(card))){K.hand[0].splice(KSEL.h,1);kPlace(0,card,r,c);kl(card.k==='troop'?KS().lRec(0,uname(card)):KS().lTac(0,tN(card.t)));
+   if(KMODE&&KMODE.m==='sup'){KSEL=null;if(--KMODE.left<=0||!kFreeBack(0).length||!kTroopsInHand(0)){KMODE=null;return kHumanDone()}return render()}
+   return kHumanDone()}
+  if(T.sq.has(k)&&card.t==='MUD'){K.hand[0].splice(KSEL.h,1);K.disc.push(card);K.mud=[r,c];kl(KS().lTac(0,tN('MUD')));return kHumanDone()}
+  if(T.at.has(k)&&(card.t==='DES'||card.t==='TRA')){K.hand[0].splice(KSEL.h,1);K.disc.push(card);if(card.t==='DES')kKill(u,0);else u.p=0;kl(KS().lTac(0,tN(card.t)));return kHumanDone()}
+  return}
+ if(u&&u.p===0&&!u.act){KSEL={u};return render()}
+ if(u)return kUnitZoom(u)}
+function kUnitZoom(u){const s=KS();$('zoom').innerHTML=`<div class="zbox" role="dialog" aria-modal="true"><h3>${kName(u)}</h3><p>${unit(kType(u.card))} · ${s.abil[kType(u.card)]}</p><p>${s.mv} ${kMov(u)}${kRange(u)?` · ${s.rng} ${kRange(u)}`:''}</p><button class="btn" data-btn="zclose">${s.close}</button></div>`;placeZoom()}
+function kRefZoom(){const s=KS();$('zoom').innerHTML=`<div class="zbox" role="dialog" aria-modal="true"><h3>${s.refT}</h3><ul>${[1,2,3,4,5,6,7,8,9,10].map(v=>`<li><b>${v} ${unit(v)}</b> (${s.mv} ${KMOV[v]}) · ${s.abil[v]}</li>`).join('')}</ul><p><b>${terN(K.ter)}:</b> ${s.ter[K.ter]}</p><button class="btn" data-btn="zclose">${s.close}</button></div>`;placeZoom()}
+function wgBtn(n){if(n==='g-new'){hideMenu();return newWG()}if(!K)return;
+ if(n==='g-auto'){kAutoDeploy(0);KSEL=null;return kBegin()}
+ if(n==='g-x'){KPEND=null;return closeZoom()}
+ if(n==='g-roll'){const P=KPEND;KPEND=null;if(!P||K.actor!==0)return closeZoom();kActivate(P.u);const R=kDoAttack(P.u,P.t,P.ranged,P.charge);$('zoom').innerHTML=kResultHTML(R);placeZoom();return kHumanDone()}
+ if(K.actor!==0||K.over!==null)return;
+ if(n==='g-cancel'){KSEL=null;return render()}
+ if(n==='g-pass'){K.pts[0]=0;KSEL=null;kl(KS().lPass(0));K.actor=1;return kNext()}
+ if(n==='g-prep'&&KSEL&&KSEL.u){const u=KSEL.u;kActivate(u);u.prep=kIsT(u,3)?3:2;kl(KS().lPrep(0,kName(u)));return kHumanDone()}
+ if(n==='g-nocharge'){const u=KMODE.u;KMODE=null;kTakeObj(u);return kHumanDone()}
+ if(n==='g-done'){const was=KMODE;KMODE=null;KSEL=null;if(was&&was.m==='sup')return kHumanDone();return render()}
+ if(n==='g-play'&&KSEL&&KSEL.h!==undefined){const c=K.hand[0][KSEL.h];K.hand[0].splice(KSEL.h,1);K.disc.push(c);KSEL=null;kl(KS().lTac(0,tN(c.t)));
+  if(c.t==='FOG'){K.fog=true;return kHumanDone()}
+  if(c.t==='SCO'){for(let k=0;k<2;k++)if(K.deck[0].length)K.hand[0].push(K.deck[0].pop());return kHumanDone()}
+  if(c.t==='SUP'){KMODE={m:'sup',left:2};return render()}
+  if(c.t==='RED'){KMODE={m:'red'};return render()}}}
+
 /* ---------- menu e definições ---------- */
 function ovState(){const open=!$('menu').hidden||!$('settings').hidden;document.body.classList.toggle('ovopen',open);if(open)$('app').scrollTop=0}
 function showMenu(){const bg=pic('bg','img'),m=$('menu');m.classList.toggle('hasbg',!!bg);
  $('mbg').style.backgroundImage=$('mbgb').style.backgroundImage=bg?`url('${bg}')`:'';
- $('bCont').hidden=!(GAME==='war'?W&&W.over===null:G&&G.over===null);$('settings').hidden=true;m.hidden=false;ovState()}
+ $('bCont').hidden=!(GAME==='wg'?K&&K.over===null:GAME==='war'?W&&W.over===null:G&&G.over===null);$('settings').hidden=true;m.hidden=false;ovState()}
 function hideMenu(){$('menu').hidden=true;$('settings').hidden=true;ovState()}
 function showSettings(){artUI();$('settings').hidden=false;$('settings').scrollTop=0;ovState()}
 function applyLang(){const s=S();document.documentElement.lang=LANG;
@@ -1052,7 +1337,7 @@ function applyLang(){const s=S();document.documentElement.lang=LANG;
  document.querySelectorAll('[data-tt]').forEach(e=>{e.title=s[e.dataset.tt]});
  $('forms').setAttribute('aria-label',s.formsAria);
  for(const l of['pt','en'])$('lg-'+l).classList.toggle('on',l===LANG);
- rotLabels();artUI();render();if($('verl'))$('verl').textContent=s.ver(VER);$('bWar').textContent=WS().menuWar}
+ rotLabels();artUI();render();if($('verl'))$('verl').textContent=s.ver(VER);$('bWar').textContent=WS().menuWar;$('bWG').textContent=KS().menu}
 function rotLabels(){const t=ROT?S().rotOff:S().rotOn;$('bRot').textContent=t;$('bRot2').textContent=t}
 function artUI(){for(const g of GROUPS){const e=$('ok-'+g);if(e)e.textContent=Object.keys(ART[g]).length?'✓':''}expUI();
  if(!$('menu').hidden)showMenuBg()}
@@ -1061,6 +1346,8 @@ function showMenuBg(){const bg=pic('bg','img');$('menu').classList.toggle('hasbg
 function btn(n){const s=S();
  if(n==='updcheck'){$('updst').textContent='';return checkUpdate(true)}
  if(n==='updgo')return updateNow();
+ if(n.startsWith('g-'))return wgBtn(n);
+ if(n==='mwg'){hideMenu();return newWG()}
  if(n.startsWith('w-'))return warBtn(n);
  if(n==='mwar'){hideMenu();return newWar()}
  if(n==='mnew'){OPT.ter=$('oTer').checked;OPT.adv=$('oAdv').checked;GAME='bl';hideMenu();return newGame()}
@@ -1126,7 +1413,7 @@ async function importArt(file){const st=$('artst'),s=S();
   if(!n)throw 0;ART=out;st.textContent=s.iOk(n,saveArt());artUI();applyIcon();render()}
  catch(e){st.textContent=s.iBad}}
 
-const VER='1.8';
+const VER='1.9';
 async function checkUpdate(manual){const st=$('updst');if(inClaude()||location.protocol==='file:'){if(manual)st.textContent=S().updNA;return}
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VER='([^']+)'/);
   if(m&&m[1]!==VER){$('upd').hidden=false}else if(manual)st.textContent=S().updNone}catch(e){}}
@@ -1143,6 +1430,7 @@ if(typeof document!=='undefined'&&document.addEventListener){
  document.addEventListener('click',e=>{const z=$('zoom');if(!z.hidden){if(e.target===z||e.target.closest('[data-btn=zclose]'))return closeZoom();const zb=e.target.closest('[data-btn]');if(zb)btn(zb.dataset.btn);return}
   const el=e.target.closest('[data-hand],[data-key],[data-bf],[data-btn],[data-claim]');
   if(el&&el.dataset.btn)return btn(el.dataset.btn);
+  if(GAME==='wg'){if(!K||!$('menu').hidden||!$('settings').hidden)return;return wgClick(e,el)}
   if(GAME==='war'){if(!W||!$('menu').hidden||!$('settings').hidden)return;return warClick(e,el)}
   if(!G||!$('menu').hidden||!$('settings').hidden)return;
   if(e.target.closest('#forms'))return openForms();
@@ -1164,12 +1452,12 @@ if(typeof document!=='undefined'&&document.addEventListener){
  document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(!$('zoom').hidden)return closeZoom();if(!$('settings').hidden){$('settings').hidden=true;return ovState()}
    if(MODE&&['des','tra1','tra2','red1','red2'].includes(MODE.m)){MODE=null;render()}return}
-  if((e.key==='Enter'||e.key===' ')&&e.target.id==='forms'){e.preventDefault();GAME==='war'?wRefZoom():openForms()}});
+  if((e.key==='Enter'||e.key===' ')&&e.target.id==='forms'){e.preventDefault();GAME==='wg'?kRefZoom():GAME==='war'?wRefZoom():openForms()}});
  window.addEventListener('resize',layout);window.addEventListener('orientationchange',()=>setTimeout(layout,200));
  layout();applyLang();applyIcon();showMenu();$('verl').textContent=S().ver(VER);checkUpdate(false);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate(false)});
 }
-if(typeof window!=='undefined')window.__bl={setChk(v){WCHK=v},get G(){return G},get W(){return W},newWar,wStr,wBattle,setAuto(v){AUTO=v},newGame,OPT,claimCheck,sideScore,best};
+if(typeof window!=='undefined')window.__bl={setHold(v){KHOLD=v},get K(){return K},newWG,kOdds,setChk(v){WCHK=v},get G(){return G},get W(){return W},newWar,wStr,wBattle,setAuto(v){AUTO=v},newGame,OPT,claimCheck,sideScore,best};
 }
 </script>
 </body>
