@@ -1082,16 +1082,16 @@ function warBtn(n){const s=W;
 
 /* ===================== WARGAME (grelha 8×10) ===================== */
 let K=null,KSEL=null,KMODE=null,KPEND=null;
-const KR=10,KC=8,KOBJ=[[4,1],[4,4],[5,3],[5,6]],KMOV=[0,2,2,2,2,2,2,4,3,3,3];
+let KR=8;const KC=8,KMID=()=>KR/2;let KOBJ=[[3,1],[3,4],[4,3],[4,6]];const KSIZE=n=>{KR=n;const a=n/2-1,b=n/2;KOBJ=[[a,1],[a,4],[b,3],[b,6]]};const KMOV=[0,2,2,2,2,2,2,4,3,3,3];
 const KT={
 pt:{name:'Wargame',menu:'Jogar Wargame (grelha 8×10)',
  short:['','Moral','Tiro 4','Tiro 3','Lanças','Caçadores','Firme','Carga +1','Carga +3','Reagrupar','Comandante'],
  abil:['','Moral: as tuas unidades ao lado dele têm +1 a atacar e a defender.','Tiro (alcance 4). Frágeis: −2 a defender contra cavalaria.','Tiro (alcance 3), +3 contra armadura (6, 8, 10). Preparar defesa dá +3.','Muro de lanças: +8 a defender e +2 a atacar contra cavalaria; a cavalaria não carrega contra eles.','Caçadores: +2 contra Arqueiros e Besteiros.','Firme: nunca recua.','Carga: pode marchar e atacar na mesma ativação, +1 se andou 2 ou mais casas.','Carga: pode marchar e atacar na mesma ativação, +3 se andou 2 ou mais casas.','Reagrupar: as tuas unidades ao lado dele não recuam.','Comandante: as tuas unidades ao lado dela têm +1.'],
- ter:{CAS:'Cerco: o Defensor começa com o objetivo central do seu lado e tem muralhas (+2 a defender nas suas 2 filas de partida); o Atacante mobiliza 8 tropas em vez de 7.',FOR:'Fortaleza: o Defensor começa com os 2 objetivos do seu lado e tem +1 a defender em casas de objetivo; o Atacante mobiliza 8 tropas em vez de 7.',TOW:'Vila: quem tiver mais objetivos compra até 4 tropas em vez de 3 no início da ronda.',RIV:'Um rio corre a meio do campo: atravessá-lo acaba o movimento, e não há carga através dele.',FIE:'Campo aberto: a cavalaria tem +1 de movimento.',WOO:'Bosque: os atiradores têm −2 de alcance.',WAT:'Torre de vigia: os atiradores têm +1 de alcance.',MAR:'Pântanos: todas as unidades têm −1 de movimento (mínimo 1).',HIL:'Colinas: quem defende tem +1.'},
+ ter:{CAS:'Cerco: o Defensor começa com os 2 objetivos do seu lado e tem muralhas (+2 a defender em toda a sua metade do campo); o Atacante mobiliza 8 tropas em vez de 7.',FOR:'Fortaleza: o Defensor começa com os 2 objetivos do seu lado e tem +3 a defender nesses 2 objetivos; o Atacante mobiliza 8 tropas em vez de 7.',TOW:'Vila: quem tiver mais objetivos compra até 4 tropas em vez de 3 no início da ronda.',RIV:'Um rio corre a meio do campo: atravessá-lo acaba o movimento, e não há carga através dele.',FIE:'Campo aberto: a cavalaria tem +1 de movimento.',WOO:'Bosque: os atiradores têm −2 de alcance.',WAT:'Torre de vigia: os atiradores têm +1 de alcance.',MAR:'Pântanos: a cavalaria atola-se: −2 de movimento (mínimo 2) e não tem carga. A infantaria não é afetada.',HIL:'Colinas: quem defende tem +1.'},
  tac:{KE:'Recrutas o Rei (poder 10, movimento 3) nas tuas 2 primeiras filas; as tuas unidades ao lado dele têm +1.',KF:'Recrutas o Rei (poder 10, movimento 3) nas tuas 2 primeiras filas; as tuas unidades ao lado dele têm +1.',MER:'Recrutas uma cavalaria de poder 8, movimento 3, com Carga +3.',SUP:'Recrutas 2 tropas da mão com um só ponto.',FOG:'Até ao fim do turno ninguém dispara.',MUD:'Escolhe uma casa: ela e as 8 à volta custam o movimento todo até ao fim do turno.',SCO:'Compras 2 cartas da Reserva.',RED:'Ativas outra vez uma unidade que já ativaste neste turno.',DES:'Eliminas uma unidade inimiga de poder 5 ou menos.',TRA:'Uma unidade inimiga de poder 5 ou menos passa para o teu lado, na mesma casa.'},
  rules:'<ol><li><b>6 rondas.</b> Em cada ronda tu e a IA ativam unidades à vez, uma de cada vez, até todas terem sido ativadas (ou passarem). Quem começa alterna de ronda para ronda.</li><li><b>Pontos:</b> no fim de cada ronda, cada objetivo que controlas (casas douradas) vale 1 ponto. Ao fim de 6 rondas ganha quem tiver mais pontos; em empate, quem eliminou mais poder. Quem ficar sem tropas no campo perde logo.</li><li>Na tua vez: ativa uma unidade (Marchar, Atacar ou Preparar defesa), ou mobiliza uma tropa da mão para as tuas 2 filas de baixo (<b>1 por ronda</b>; entra já ativada), ou joga uma tática.</li><li>Sem diagonais nem atravessar unidades. Corpo a corpo à casa ao lado; Arqueiros e Besteiros disparam à distância (o alvo defende com metade do poder).</li><li><b>Combate:</b> o atacante soma <b>2 dados</b>, o defensor <b>1 dado</b>, mais o poder e os modificadores. Ganhar por 5 ou mais elimina; por 2 a 4 faz recuar; de −1 a +1 nada; perder por 2 a 4 é repelido; perder por 5 ou mais em corpo a corpo faz o atacante recuar.</li><li><b>Início de cada ronda:</b> podes devolver ao baralho as tropas da mão que quiseres (todas, se quiseres); baralha-se e compras até teres 3. A IA faz o mesmo.</li><li>Conquistar um objetivo dá-te uma tática.</li></ol>',
  deploy:n=>`Mobilização: coloca ${n} tropa(s) nas tuas 2 filas de baixo. Escolhe uma carta da mão e depois uma casa.`,autoB:'Colocar automaticamente',
- your:(n,r)=>`A tua vez: toca numa unidade tua por ativar (${n}), numa carta da mão${r?` (podes mobilizar ${r})`:''}, ou passa.`,swapH:n=>`Início da ronda: toca nas tropas da mão que queres devolver ao baralho. Depois baralhas e compras até teres ${n}.`,swapB:n=>`Trocar ${n} e comprar`,keepB:'Manter a mão e comprar',noRec:'Já mobilizaste a tropa desta ronda.',lSwap:(p,n)=>`${p?'A IA devolveu':'Devolveste'} ${n} carta(s) ao baralho.`,introT:'Preparar a batalha',roleAsk:'Ganhaste o sorteio: escolhe o teu papel.',roleAtt:'Ser Atacante',roleDef:'Ser Defensor',roleAI:a=>`A IA ganhou o sorteio e escolheu ser ${a?'Atacante':'Defensora'}: tu és o ${a?'Defensor':'Atacante'}.`,roleIs:a=>`Tu és o ${a?'Atacante':'Defensor'}.`,roleExp:{CAS:'Este terreno tem Atacante e Defensor. Defensor: começa com o objetivo central do seu lado e tem muralhas (+2 a defender nas suas 2 filas de partida). Atacante: mobiliza 8 tropas em vez de 7.',FOR:'Este terreno tem Atacante e Defensor. Defensor: começa com os 2 objetivos do seu lado e tem +1 a defender em casas de objetivo. Atacante: mobiliza 8 tropas em vez de 7.'},drawTer:'Baralham-se os 9 terrenos e tira-se um…',terIs:t=>`Terreno desta batalha: ${t}`,first:p=>p?'Sorteio: a IA começa a primeira ronda.':'Sorteio: começas tu a primeira ronda.',go:'Começar a mobilização',rStart:(n,p)=>`Ronda ${n} de 6 · ${p?'começa a IA':'começas tu'}`,lScore:(a,b)=>`Fim da ronda: +${a} ponto(s) para ti, +${b} para a IA.`,rally:'Reagrupados pelo Porta-estandarte: não recua.',
+ your:(n,r)=>`A tua vez: toca numa unidade tua por ativar (${n}), numa carta da mão${r?` (podes mobilizar ${r})`:''}, ou passa.`,swapH:n=>`Início da ronda: toca nas tropas da mão que queres devolver ao baralho. Depois baralhas e compras até teres ${n}.`,swapB:n=>`Trocar ${n} e comprar`,keepB:'Manter a mão e comprar',noRec:'Já mobilizaste a tropa desta ronda.',lSwap:(p,n)=>`${p?'A IA devolveu':'Devolveste'} ${n} carta(s) ao baralho.`,introT:'Preparar a batalha',roleAsk:'Ganhaste o sorteio: escolhe o teu papel.',roleAtt:'Ser Atacante',roleDef:'Ser Defensor',roleAI:a=>`A IA ganhou o sorteio e escolheu ser ${a?'Atacante':'Defensora'}: tu és o ${a?'Defensor':'Atacante'}.`,roleIs:a=>`Tu és o ${a?'Atacante':'Defensor'}.`,roleExp:{CAS:'Este terreno tem Atacante e Defensor. Defensor: começa com os 2 objetivos do seu lado e tem muralhas (+2 a defender em toda a sua metade do campo). Atacante: mobiliza 8 tropas em vez de 7.',FOR:'Este terreno tem Atacante e Defensor. Defensor: começa com os 2 objetivos do seu lado e tem +3 a defender nesses 2 objetivos. Atacante: mobiliza 8 tropas em vez de 7.'},drawTer:'Baralham-se os 9 terrenos e tira-se um…',terIs:t=>`Terreno desta batalha: ${t}`,first:p=>p?'Sorteio: a IA começa a primeira ronda.':'Sorteio: começas tu a primeira ronda.',go:'Começar a mobilização',rStart:(n,p)=>`Ronda ${n} de 6 · ${p?'começa a IA':'começas tu'}`,lScore:(a,b)=>`Fim da ronda: +${a} ponto(s) para ti, +${b} para a IA.`,rally:'Reagrupados pelo Porta-estandarte: não recua.',
  selU:'Toca numa casa dourada para marchar, num inimigo a vermelho para atacar, ou prepara a defesa.',charge:'Carga: podes atacar já um inimigo ao lado, ou terminar.',noAtk:'Não atacar',prep:'Preparar defesa',pass:'Passar o resto da ronda',cancel:'Cancelar',
  recr:'Toca numa casa livre das tuas 2 filas de baixo.',tgtE:'Toca numa unidade inimiga destacada.',tgtSq:'Toca numa casa.',playB:n=>`Jogar ${n}`,supM:n=>`Tropas de Apoio: recruta mais ${n}.`,redM:'Redistribuir: toca numa unidade tua já ativada.',done:'Terminar',
  think:'A IA está a decidir…',stTurn:n=>`Ronda ${n}/6`,stTer:t=>`Terreno: ${t}`,stPts:(a,b)=>`Pontos: <b>${a}</b> tu · <b>${b}</b> IA`,stObj:(a,b)=>`Objetivos: <b>${a}</b> tu · <b>${b}</b> IA (agora)`,stKill:(a,b)=>`Baixas causadas: <b>${a}</b> tu · <b>${b}</b> IA (desempate)`,
@@ -1107,11 +1107,11 @@ pt:{name:'Wargame',menu:'Jogar Wargame (grelha 8×10)',
 en:{name:'Wargame',menu:'Play Wargame (8×10 grid)',
  short:['','Morale','Shot 4','Shot 3','Pikes','Hunters','Steady','Charge +1','Charge +3','Rally','Commander'],
  abil:['','Morale: your units next to it get +1 attacking and defending.','Shot (range 4). Fragile: −2 defending against cavalry.','Shot (range 3), +3 against armour (6, 8, 10). Prepare defence gives +3.','Pike wall: +8 defending and +2 attacking against cavalry; cavalry cannot charge them.','Hunters: +2 against Archers and Crossbowmen.','Steady: never retreats.','Charge: may march and attack in the same activation, +1 after moving 2 or more squares.','Charge: may march and attack in the same activation, +3 after moving 2 or more squares.','Rally: your units next to it do not retreat.','Commander: your units next to it get +1.'],
- ter:{CAS:'Siege: the Defender starts holding the central objective on its side and has walls (+2 defending on its 2 starting rows); the Attacker deploys 8 troops instead of 7.',FOR:'Fortress: the Defender starts holding the 2 objectives on its side and gets +1 defending on objective squares; the Attacker deploys 8 troops instead of 7.',TOW:'Town: whoever holds more objectives draws up to 4 troops instead of 3 at the start of the round.',RIV:'A river runs across the middle: crossing it ends the move, and there is no charge across it.',FIE:'Open ground: cavalry gets +1 movement.',WOO:'Woodland: shooters get −2 range.',WAT:'Watchtower: shooters get +1 range.',MAR:'Marshes: all units get −1 movement (minimum 1).',HIL:'Hills: the defender gets +1.'},
+ ter:{CAS:'Siege: the Defender starts holding the 2 objectives on its side and has walls (+2 defending anywhere on its half of the field); the Attacker deploys 8 troops instead of 7.',FOR:'Fortress: the Defender starts holding the 2 objectives on its side and gets +3 defending on those 2 objectives; the Attacker deploys 8 troops instead of 7.',TOW:'Town: whoever holds more objectives draws up to 4 troops instead of 3 at the start of the round.',RIV:'A river runs across the middle: crossing it ends the move, and there is no charge across it.',FIE:'Open ground: cavalry gets +1 movement.',WOO:'Woodland: shooters get −2 range.',WAT:'Watchtower: shooters get +1 range.',MAR:'Marshes: cavalry gets bogged down: −2 movement (minimum 2) and no charge. Infantry is not affected.',HIL:'Hills: the defender gets +1.'},
  tac:{KE:'Recruit the King (power 10, move 3) on your 2 back rows; your units next to him get +1.',KF:'Recruit the King (power 10, move 3) on your 2 back rows; your units next to him get +1.',MER:'Recruit a power-8 cavalry, move 3, with Charge +3.',SUP:'Recruit 2 troops from your hand with one point.',FOG:'Until the end of the turn nobody shoots.',MUD:'Choose a square: it and the 8 around it cost all movement until the end of the turn.',SCO:'Draw 2 cards from your Reserve.',RED:'Activate again a unit you already activated this turn.',DES:'Eliminate an enemy unit of power 5 or less.',TRA:'An enemy unit of power 5 or less switches to your side, on the same square.'},
  rules:'<ol><li><b>6 rounds.</b> Each round you and the AI activate units in turn, one at a time, until all have been activated (or pass). The first player alternates every round.</li><li><b>Points:</b> at the end of each round, every objective you hold (gold squares) scores 1 point. After 6 rounds the most points wins; on a tie, whoever eliminated more power. Whoever has no troops on the field loses at once.</li><li>On your go: activate a unit (March, Attack or Prepare defence), deploy a troop from your hand to your 2 bottom rows (<b>1 per round</b>; it arrives already activated), or play a tactic.</li><li>No diagonals and no moving through units. Melee hits the next square; Archers and Crossbowmen shoot at range (the target defends with half its power).</li><li><b>Combat:</b> the attacker rolls <b>2 dice</b>, the defender <b>1 die</b>, plus power and modifiers. Win by 5 or more to eliminate; by 2 to 4 to push back; −1 to +1 nothing; lose by 2 to 4 and you are repelled; lose a melee by 5 or more and the attacker is pushed back.</li><li><b>Start of each round:</b> you may return any troops in your hand to the deck (all of them if you like); shuffle and draw up to 3. The AI does the same.</li><li>Taking an objective gives you a tactic.</li></ol>',
  deploy:n=>`Deployment: place ${n} troop(s) on your 2 bottom rows. Choose a card from your hand, then a square.`,autoB:'Place automatically',
- your:(n,r)=>`Your go: tap one of your units still to activate (${n}), a card in your hand${r?` (you may deploy ${r})`:''}, or pass.`,swapH:n=>`Start of round: tap the troops in your hand you want to return to the deck. Then shuffle and draw up to ${n}.`,swapB:n=>`Swap ${n} and draw`,keepB:'Keep hand and draw',noRec:'You have already deployed this round’s troop.',lSwap:(p,n)=>`${p?'The AI returned':'You returned'} ${n} card(s) to the deck.`,introT:'Preparing the battle',roleAsk:'You won the draw: choose your role.',roleAtt:'Be the Attacker',roleDef:'Be the Defender',roleAI:a=>`The AI won the draw and chose to be the ${a?'Attacker':'Defender'}: you are the ${a?'Defender':'Attacker'}.`,roleIs:a=>`You are the ${a?'Attacker':'Defender'}.`,roleExp:{CAS:'This terrain has an Attacker and a Defender. Defender: starts holding the central objective on its side and has walls (+2 defending on its 2 starting rows). Attacker: deploys 8 troops instead of 7.',FOR:'This terrain has an Attacker and a Defender. Defender: starts holding the 2 objectives on its side and gets +1 defending on objective squares. Attacker: deploys 8 troops instead of 7.'},drawTer:'The 9 battlefields are shuffled and one is drawn…',terIs:t=>`Terrain for this battle: ${t}`,first:p=>p?'Draw: the AI starts the first round.':'Draw: you start the first round.',go:'Start deployment',rStart:(n,p)=>`Round ${n} of 6 · ${p?'the AI starts':'you start'}`,lScore:(a,b)=>`End of round: +${a} point(s) for you, +${b} for the AI.`,rally:'Rallied by the Bannerman: does not retreat.',
+ your:(n,r)=>`Your go: tap one of your units still to activate (${n}), a card in your hand${r?` (you may deploy ${r})`:''}, or pass.`,swapH:n=>`Start of round: tap the troops in your hand you want to return to the deck. Then shuffle and draw up to ${n}.`,swapB:n=>`Swap ${n} and draw`,keepB:'Keep hand and draw',noRec:'You have already deployed this round’s troop.',lSwap:(p,n)=>`${p?'The AI returned':'You returned'} ${n} card(s) to the deck.`,introT:'Preparing the battle',roleAsk:'You won the draw: choose your role.',roleAtt:'Be the Attacker',roleDef:'Be the Defender',roleAI:a=>`The AI won the draw and chose to be the ${a?'Attacker':'Defender'}: you are the ${a?'Defender':'Attacker'}.`,roleIs:a=>`You are the ${a?'Attacker':'Defender'}.`,roleExp:{CAS:'This terrain has an Attacker and a Defender. Defender: starts holding the 2 objectives on its side and has walls (+2 defending anywhere on its half of the field). Attacker: deploys 8 troops instead of 7.',FOR:'This terrain has an Attacker and a Defender. Defender: starts holding the 2 objectives on its side and gets +3 defending on those 2 objectives. Attacker: deploys 8 troops instead of 7.'},drawTer:'The 9 battlefields are shuffled and one is drawn…',terIs:t=>`Terrain for this battle: ${t}`,first:p=>p?'Draw: the AI starts the first round.':'Draw: you start the first round.',go:'Start deployment',rStart:(n,p)=>`Round ${n} of 6 · ${p?'the AI starts':'you start'}`,lScore:(a,b)=>`End of round: +${a} point(s) for you, +${b} for the AI.`,rally:'Rallied by the Bannerman: does not retreat.',
  selU:'Tap a gold square to march, a red enemy to attack, or prepare defence.',charge:'Charge: you may attack an adjacent enemy now, or finish.',noAtk:'Do not attack',prep:'Prepare defence',pass:'Pass the rest of the round',cancel:'Cancel',
  recr:'Tap a free square on your 2 bottom rows.',tgtE:'Tap a highlighted enemy unit.',tgtSq:'Tap a square.',playB:n=>`Play ${n}`,supM:n=>`Support Troops: recruit ${n} more.`,redM:'Redeploy: tap one of your units already activated.',done:'Done',
  think:'The AI is deciding…',stTurn:n=>`Round ${n}/6`,stTer:t=>`Terrain: ${t}`,stPts:(a,b)=>`Points: <b>${a}</b> you · <b>${b}</b> AI`,stObj:(a,b)=>`Objectives: <b>${a}</b> you · <b>${b}</b> AI (now)`,stKill:(a,b)=>`Losses inflicted: <b>${a}</b> you · <b>${b}</b> AI (tie-break)`,
@@ -1133,13 +1133,13 @@ const kIn=(r,c)=>r>=0&&r<KR&&c>=0&&c<KC;
 const kAdj=u=>[[u.r-1,u.c],[u.r+1,u.c],[u.r,u.c-1],[u.r,u.c+1]].map(([r,c])=>kIn(r,c)?kAt(r,c):null).filter(Boolean);
 const kDist=(a,b)=>Math.abs(a.r-b.r)+Math.abs(a.c-b.c);
 const kObjIdx=(r,c)=>KOBJ.findIndex(([a,b])=>a===r&&b===c);
-const kBack=p=>p===0?[8,9]:[0,1];
-const kFirst=p=>p===0?9:0;
+const kBack=p=>p===0?[KR-2,KR-1]:[0,1];
+const kFirst=p=>p===0?KR-1:0;
 const kName=u=>`${uname(u.card)}${u.p?' ('+KS().ai+')':''}`;
 const kl=m=>{K.log.unshift(m);if(K.log.length>150)K.log.pop()};
-function kMov(u){let m=KMOV[kType(u.card)];if(K.ter==='FIE'&&isCav(u.card))m++;if(K.ter==='MAR')m=Math.max(1,m-1);return m}
+function kMov(u){let m=KMOV[kType(u.card)];if(K.ter==='FIE'&&isCav(u.card))m++;if(K.ter==='MAR'&&KMARALL)m=Math.max(1,m-1);else if(K.ter==='MAR'&&isCav(u.card))m=Math.max(2,m-2);return m}
 function kRange(u){if(u.card.k!=='troop'||(u.card.v!==2&&u.card.v!==3))return 0;let r=u.card.v===2?4:3;if(K.ter==='WOO')r-=2;if(K.ter==='WAT')r++;return Math.max(1,r)}
-const kRiver=(r1,r2)=>K.ter==='RIV'&&((r1<=4&&r2>=5)||(r1>=5&&r2<=4));
+const kRiver=(r1,r2)=>K.ter==='RIV'&&((r1<KMID()&&r2>=KMID())||(r1>=KMID()&&r2<KMID()));
 const kMud=(r,c)=>K.mud!==null&&Math.abs(r-K.mud[0])<=1&&Math.abs(c-K.mud[1])<=1;
 function kReach(u){const out=new Map(),q=[[u.r,u.c,0]],seen=new Set([u.r*KC+u.c]),m=kMov(u);
  while(q.length){const[r,c,d]=q.shift();if(d>=m)continue;
@@ -1151,7 +1151,7 @@ function kTargets(u,ranged){if(ranged){const R=kRange(u);if(!R||K.fog||kEngaged(
  return kAdj(u).filter(x=>x.p!==u.p)}
 function kMods(att,def,ranged,charge){const L=KS().lab,A=[],D=[],at=kType(att.card),dt=kType(def.card);
  const aP=kPow(att),dP=ranged?Math.ceil(kPow(def)/2):kPow(def);
- if(charge&&!kIsT(def,4))A.push([L.charge,at===7?1:3]);
+ if(charge&&!kIsT(def,4)&&!(K.ter==='MAR'&&!KMARALL))A.push([L.charge,at===7?1:3]);
  if(!ranged){const fl=kAdj(def).filter(x=>x.p===att.p&&x!==att).length;if(fl)A.push([L.flank,fl])}
  const bon=(u,arr)=>{if(kAdj(u).some(x=>x.p===u.p&&kIsT(x,1)))arr.push([L.drum,1]);if(kAdj(u).some(x=>x.p===u.p&&kType(x.card)===10))arr.push([L.cmd,1])};
  bon(att,A);bon(def,D);
@@ -1161,8 +1161,8 @@ function kMods(att,def,ranged,charge){const L=KS().lab,A=[],D=[],at=kType(att.ca
  if(def.prep)D.push([L.prep,def.prep]);
  if(kIsT(def,4)&&isCav(att.card))D.push([L.pikeD,8]);
  if(kIsT(def,2)&&isCav(att.card))D.push([L.frail,-2]);
- if(K.ter==='CAS'&&def.p===kDefP()&&kBack(def.p).includes(def.r))D.push([L.cas,KCASB]);
- if(K.ter==='FOR'&&def.p===kDefP()&&kObjIdx(def.r,def.c)>=0)D.push([L.fort,KFORB]);
+ if(K.ter==='CAS'&&def.p===kDefP()&&(def.p===0?def.r>=KMID():def.r<KMID()))D.push([L.cas,KCASB]);
+ if(K.ter==='FOR'&&def.p===kDefP()&&kObjIdx(def.r,def.c)>=0&&(def.p===0?def.r>=KMID():def.r<KMID()))D.push([L.fort,KFORB]);
  if(K.ter==='HIL')D.push([L.hill,1]);
  const sa=aP+A.reduce((x,y)=>x+y[1],0),sd=dP+D.reduce((x,y)=>x+y[1],0);return{A,D,aP,dP,sa,sd,base:sa-sd}}
 function kOdds(base,ranged){let e=0,r=0,t=0,p=0,c=0;for(let a=1;a<=6;a++)for(let a2=1;a2<=6;a2++)for(let b=1;b<=6;b++){const d=base+a+a2-b;if(d>=5)e++;else if(d>=2)r++;else if(d>=-1)t++;else if(d>-5||ranged)p++;else c++}return{e:e/216,r:r/216,t:t/216,p:p/216,c:c/216}}
@@ -1184,15 +1184,15 @@ function kTakeObj(u){const i=kObjIdx(u.r,u.c);if(i<0||!K.units.includes(u)||K.ob
 const kHasBanner=p=>K.units.some(u=>u.p===p&&kIsT(u,9));
 const kObjCount=p=>K.obj.filter(x=>x===p).length;
 const kTroopsInHand=p=>K.hand[p].filter(c=>c.k==='troop').length;
-let KCASO=1,KTER=null,KREC=1,KHAND=3,KCASB=2,KFORB=1,KATKX=1,KROLEF=null;
+let KMARALL=false,KCASO=2,KTER=null,KREC=1,KHAND=3,KCASB=2,KFORB=3,KATKX=1,KROLEF=null;
 const kRoleTer=()=>K.ter==='CAS'||K.ter==='FOR';
 const kDefP=()=>K.att===null||K.att===undefined?-1:1-K.att;
 const kArmy=p=>7+(kRoleTer()&&K.att===p?KATKX:0);
 function kSetRole(att){K.att=att;
- const d=1-att;if(K.ter==='FOR')KOBJ.forEach(([r,c],i)=>{if(d===0?r>=5:r<=4)K.obj[i]=d});
- if(K.ter==='CAS'&&KCASO)K.obj[d===0?2:1]=d}
+const d=1-att;if(K.ter==='FOR'||(K.ter==='CAS'&&KCASO===2))KOBJ.forEach(([r,c],i)=>{if(d===0?r>=KMID():r<KMID())K.obj[i]=d});
+ if(K.ter==='CAS'&&KCASO===1)K.obj[d===0?2:1]=d}
 function kAIRole(){return KROLEF!==null?KROLEF():(K.ter==='CAS'?AIROLE.CAS:AIROLE.FOR)}
-const AIROLE={CAS:'att',FOR:'def'};
+const AIROLE={CAS:'def',FOR:'def'};
 const kRecLeft=p=>Math.max(0,KREC-K.rec[p]);
 const kHandTarget=p=>KHAND+(K.ter==='TOW'&&kObjCount(p)>kObjCount(1-p)?1:0);
 function kRefill(p){let n=0;while(K.deck[p].length&&kTroopsInHand(p)<kHandTarget(p)){K.hand[p].push(K.deck[p].pop());n++}return n}
@@ -1206,7 +1206,7 @@ function kPlace(p,card,r,c){const u={id:card.id,card,p,r,c,act:K.phase==='play',
 function kAutoDeploy(p){const h=K.hand[p],need=kArmy(p)-K.units.filter(u=>u.p===p).length;if(need<=0)return;
  const pri=c=>c.v+((c.v===2||c.v===3)?6:0)+(c.v===4?4:0);
  const pick=h.filter(c=>c.k==='troop').sort((a,b)=>pri(b)-pri(a)).slice(0,need);
- const front=p===0?8:1,back=p===0?9:0;const fs=[1,3,5,7,2,4,6,0],bs=[2,4,6,3,5,1,7,0];
+ const front=p===0?KR-2:1,back=p===0?KR-1:0;const mir=a=>p===1?a.map(c=>KC-1-c):a;const fs=mir([1,3,5,7,2,4,6,0]),bs=mir([2,4,6,3,5,1,7,0]);
  for(const c of pick){const isF=[1,4,5,6].includes(c.v);const rows=isF?[front,back]:[back,front];let done=false;
   for(const r of rows){for(const col of(r===front?fs:bs))if(!kAt(r,col)){kPlace(p,c,r,col);h.splice(h.indexOf(c),1);done=true;break}if(done)break}}}
 function newWG(){mk();GAME='wg';KSEL=null;KMODE=null;KPEND=null;
@@ -1284,7 +1284,7 @@ function kTargetsUI(){const T={mv:new Set(),at:new Set(),sq:new Set()};if(!K||K.
   else if(c.t==='MUD'){for(let k=0;k<KR*KC;k++)T.sq.add(k)}}
  return T}
 function kCell(r,c,T){const k=r*KC+c,u=kAt(r,c),oi=kObjIdx(r,c);let cls='kc';
- if(oi>=0)cls+=' obj'+(K.obj[oi]!==null?' ob'+K.obj[oi]:'');if(K.ter==='RIV'&&r===4)cls+=' rv';if(kMud(r,c))cls+=' mud';
+ if(oi>=0)cls+=' obj'+(K.obj[oi]!==null?' ob'+K.obj[oi]:'');if(K.ter==='RIV'&&r===KMID()-1)cls+=' rv';if(kMud(r,c))cls+=' mud';
  if(T.mv.has(k)||T.sq.has(k))cls+=' mv';if(T.at.has(k))cls+=' at';
  let inner='';if(u){const card=u.card,im=card.k==='troop'?pic('troop',card.v):pic('tac',card.t),hx=card.k==='troop'?HEX[card.c]:['#f3e7c8','#8c1d12'];
   const sel=KSEL&&KSEL.u===u||(KMODE&&KMODE.u===u);
@@ -1468,7 +1468,7 @@ async function importArt(file){const st=$('artst'),s=S();
   if(!n)throw 0;ART=out;st.textContent=s.iOk(n,saveArt());artUI();applyIcon();render()}
  catch(e){st.textContent=s.iBad}}
 
-const VER='2.2';
+const VER='2.3';
 async function checkUpdate(manual){const st=$('updst');if(inClaude()||location.protocol==='file:'){if(manual)st.textContent=S().updNA;return}
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VER='([^']+)'/);
   if(m&&m[1]!==VER){$('upd').hidden=false}else if(manual)st.textContent=S().updNone}catch(e){}}
@@ -1512,7 +1512,7 @@ if(typeof document!=='undefined'&&document.addEventListener){
  layout();applyLang();applyIcon();showMenu();$('verl').textContent=S().ver(VER);checkUpdate(false);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate(false)});
 }
-if(typeof window!=='undefined')window.__bl={get K(){return K},newWG,kOdds,setRec(v){KREC=v},setRoleTest(f,cas,forb,x){KROLEF=f;if(cas!==undefined)KCASB=cas;if(forb!==undefined)KFORB=forb;if(x!==undefined)KATKX=x},setTer(t){KTER=t},setCasO(v){KCASO=v},setHand(v){KHAND=v},setChk(v){WCHK=v},get G(){return G},get W(){return W},newWar,wStr,wBattle,setAuto(v){AUTO=v},newGame,OPT,claimCheck,sideScore,best};
+if(typeof window!=='undefined')window.__bl={get K(){return K},newWG,kOdds,setRec(v){KREC=v},setRoleTest(f,cas,forb,x){KROLEF=f;if(cas!==undefined)KCASB=cas;if(forb!==undefined)KFORB=forb;if(x!==undefined)KATKX=x},setTer(t){KTER=t},setSize(n){KSIZE(n)},setMarAll(v){KMARALL=v},setCasO(v){KCASO=v},setHand(v){KHAND=v},setChk(v){WCHK=v},get G(){return G},get W(){return W},newWar,wStr,wBattle,setAuto(v){AUTO=v},newGame,OPT,claimCheck,sideScore,best};
 }
 </script>
 </body>
