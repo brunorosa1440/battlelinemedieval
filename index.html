@@ -243,22 +243,6 @@ body.land .zone:has(.mc) .chip.mc{height:20px}body.land .zone:has(.mc) .chip.mc.
 .forms.war .fm b{font-size:16px;width:auto}.forms.war .fm{gap:8px}
 body.land .forms.war .fm b{font-size:12px;width:auto}
 .chip.wsel{outline:3px solid #fff;outline-offset:1px}
-.board.cmap{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;min-width:0;max-width:1000px;margin:0 auto;gap:8px}
-.cell{position:relative;min-height:176px;border-radius:12px;border:3px solid #c9b27a;background:var(--par) center/cover no-repeat;display:flex;flex-direction:column;padding:6px;gap:6px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.45)}
-.cell.o0{border-color:var(--gold)}.cell.o1{border-color:var(--red)}
-.cell.tgt{outline:3px dashed var(--gold);outline-offset:2px;box-shadow:0 0 18px rgba(230,180,58,.7)}
-.cell.src{box-shadow:0 0 0 4px #fff,0 0 18px rgba(255,255,255,.5)}
-.cell .ch{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.cell .ch strong{font:400 18px/1.1 'Pirata One',serif;color:var(--wine);background:rgba(243,231,200,.92);border-radius:5px;padding:1px 7px}
-.cell .tag{font-size:13px;background:rgba(243,231,200,.92);color:var(--pink);border-radius:4px;padding:0 5px;font-weight:700}
-.cu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:auto}
-.cu .chip{height:44px;font-size:17px}.cu .chip.mc{height:52px}
-.cu .chip.moved{opacity:.5}.cu.cf .chip{box-shadow:0 0 0 2px var(--red)}
-body.land .cell{min-height:0;padding:3px;gap:2px;border-width:2px}body.land .cell .ch strong{font-size:13px;padding:0 4px}body.land .cell .tag{display:none}
-body.land .cu{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}body.land .cu .chip,body.land .cu .chip.mc{height:22px;font-size:12px}
-body.land .board.cmap{gap:4px;max-width:none;grid-template-columns:repeat(3,minmax(0,1fr))}
-@media(max-width:600px){.cell{min-height:140px;padding:4px}.cell .ch strong{font-size:15px}.cu .chip{height:34px;font-size:15px}.cu .chip.mc{height:40px}}
-
 body.land .forms{order:3;flex:none;flex-direction:column;flex-wrap:nowrap;gap:2px;padding:2px 6px;margin:0}
 body.land .fm{padding:1px 5px;gap:4px}body.land .fm b{font-size:13px;width:64px}body.land .fm small{display:none}
 body.land .forms .shd{width:15px;height:15px;font-size:10px;padding-bottom:2px}
@@ -747,7 +731,7 @@ function barHTML(){const s=S();
  if(!canPlayTroop(0))r+=`<button class="btn alt" data-btn="pass">${s.pass}</button>`;
  return r}
 function render(){if(typeof document==='undefined')return;if(GAME==='war'){if(W)renderWar();return}if(!G)return;const T=targets(),s=S();
- $('forms').classList.remove('war');$('board').classList.remove('cmap');$('rulesbox').innerHTML=s.rules;
+ $('forms').classList.remove('war');$('rulesbox').innerHTML=s.rules;
  $('status').innerHTML=`<span class="who ${G.turn===0&&G.over===null?'me':''}">${G.over!==null?s.stOver:G.turn?s.stAI:s.stMe}</span><span>${s.stFields(score(0),score(1))}</span><span class="nl">${s.stDecks(G.deck.length,G.tdeck.length)}</span><span>${s.stHand(G.hands[1].length,G.hands[1].filter(c=>c.k!=='troop').length)}</span><span>${s.stTac(G.tU[0],G.tU[1])}</span>`;
  $('aihand').innerHTML=G.hands[1].map(c=>`<span class="back ${c.k==='troop'?'':'t'}"></span>`).join('');
  $('board').classList.toggle('wide',Object.keys(ART.ter).length>0);
@@ -776,308 +760,284 @@ function clickBf(i){
  const c=G.hands[0][SEL];playOn(0,c,i);afterPlay();render()}
 function doClaim(i){if(!canClaimNow(0))return;const r=claimCheck(0,i);if(!r.ok){G.msg=r.why;return render()}G.msg='';claim(0,i);render()}
 
-/* ===================== CONQUISTA (variante) ===================== */
+/* ===================== BATALHA CAMPAL (variante) ===================== */
 let GAME='bl',W=null,WSEL=null,WMODE=null,WPEND=null;
-const CAP=[6,2];let WIN=8,MIL=10;
 const WTXT={
 pt:{
- name:'Conquista',
- abil:['','Moral: +1 a cada outra tropa tua no corpo a corpo.','Tiro 2. Também dispara em batalhas nos territórios vizinhos, sem sofrer dano.','Tiro 3.','Muro de lanças: trava uma cavalaria atacante.','Escaramuça: +2 no corpo a corpo no Bosque, nos Pântanos e nas Colinas.','Armadura: conta a dobrar ao pagar dano.','Carga 3. Um grupo só de cavalaria pode marchar 2 territórios.','Carga 4.','Comando: com pelo menos um no mapa tens 4 ordens por turno.','Armadura: conta a dobrar ao pagar dano.'],
- ush:['','Moral','Tiro 2','Tiro 3','Lanças','Escaramuça','Armadura','Carga 3','Carga 4','Comando','Armadura'],
- ter:{CAS:'A tua capital. Muralhas: mesmo vazia, defende-se com uma milícia de força 10, e tens +3 no corpo a corpo a defendê-la. Recrutas aqui 2 tropas por ordem. Se a IA a tomar, perdes.',FOR:'A capital da IA. Muralhas: mesmo vazia, defende-se com uma milícia de força 10, mais +3 no corpo a corpo. Ela recruta aqui 2 tropas por ordem. Toma-a e ganhas.',TOW:'Vale 2 pontos para a vitória. Quem a controla compra 3 cartas por turno.',RIV:'A cavalaria não carrega aqui, e uma marcha dupla não o atravessa.',FIE:'Campo aberto: cada cavalaria livre faz mais 2 de dano na carga.',WOO:'Não há fase de tiro nas batalhas aqui.',WAT:'Os Arqueiros aqui disparam em batalhas até 2 territórios de distância.',MAR:'A cavalaria não carrega aqui, e uma marcha dupla não o atravessa.',HIL:'O defensor tem +2 no corpo a corpo, e cada atirador do defensor faz +1 de tiro.'},
- tac:{KE:'Recrutas o Rei (força 10) num território teu. Dá +1 a cada outra tropa tua no corpo a corpo.',KF:'Recrutas o Rei (força 10) num território teu. Dá +1 a cada outra tropa tua no corpo a corpo.',MER:'Recrutas uma cavalaria de força 8 com Carga 4.',SUP:'Recrutas 2 tropas com uma só ordem, em territórios teus.',FOG:'Um território teu não pode ser atacado até ao início da tua próxima vez.',MUD:'Ninguém marcha para um território nem de lá até ao início da tua próxima vez.',SCO:'Compras já 2 tropas.',RED:'Fazes uma marcha grátis, mesmo com tropas que já marcharam.',DES:'Descartas uma tropa inimiga de força 6 ou menos.',TRA:'Uma tropa inimiga de força 6 ou menos passa para ti, para um território teu vizinho do dela (se não houver, é descartada).'},
- rules:'<ol><li><b>Objetivo:</b> tomar a capital inimiga (Fortaleza), ou ter 8 pontos de território no início da tua vez (a Vila vale 2). A tua capital é o Castelo.</li><li>Cada turno dás <b>3 ordens</b> (4 com um Porta-estandarte no mapa): <b>Recrutar</b> uma tropa num território teu (2 na capital), <b>Marchar</b> com algumas ou todas as tropas de um território para um vizinho, ou jogar uma <b>Tática</b>. Depois compras 2 cartas.</li><li>Um território onde as tuas tropas estão sozinhas passa a ser teu no início da tua vez seguinte. Marchar para onde está o inimigo é uma <b>batalha</b>, e quem a vence fica logo com o território.</li><li><b>Capitais:</b> têm muralhas, com uma milícia de força 10 mesmo vazias, e +3 a defender. Uma capital conquistada só é tua (e ganhas) no início da tua vez seguinte, se ainda lá estiveres.</li><li><b>Batalha em 3 fases:</b> tiro (Arqueiros 2, Besteiros 3, também Arqueiros vizinhos), carga (cavalaria do atacante; cada Piqueiro trava uma), corpo a corpo (soma das tropas; o derrotado sofre a diferença).</li><li><b>Dano:</b> retiras tropas cuja soma chegue o mais perto possível do dano sem o ultrapassar. Armadura (6 e 10) conta a dobrar.</li><li>Quem perde recua com os sobreviventes. Cada território leva até 6 tropas.</li></ol><p>Toca num território teu para escolher o exército, depois no destino. Antes de atacar vês a batalha calculada fase a fase.</p>',
- menuWar:'Jogar Conquista (variante)',
- stOrders:n=>`Ordens: <b>${n}</b>`,stPts:(a,b)=>`Pontos: <b>${a}</b> tu · <b>${b}</b> IA (${WIN} ganha)`,stArmy:(a,b)=>`Exército: <b>${a}</b> tu · <b>${b}</b> IA`,stHand:n=>`Mão da IA: <b>${n}</b>`,
- yourTurn:'Dá as tuas ordens: escolhe uma carta da mão, ou toca num território teu para marchar com as tropas de lá.',
- endOrders:'Terminar ordens',selArmy:(n)=>`Exército escolhido (${n} tropas). Toca nas tropas para tirar ou pôr, e depois no destino.`,noDest:'Este grupo não tem para onde marchar.',selCard:'Toca num território destacado.',noRecruit:'Não há território teu com espaço.',noOrders:'Já não tens ordens.',
- playB:n=>`Jogar ${n}`,noTgt:'Sem alvo válido agora.',draw:n=>`Compra ${n} cartas:`,drawT:'Só tropas',drawTac:'1 tática + tropas',
- mCap:'Capital: podes recrutar mais 1 tropa aqui sem gastar ordem.',mSup:n=>`Tropas de Apoio: recruta mais ${n} tropa(s) sem gastar ordens.`,mRed:'Redistribuir: escolhe um território teu e marcha com as tropas de lá (grátis).',done:'Terminar',cancel:'Cancelar',
- you:'Tu',ai:'IA',
- pvTitle:n=>`Batalha: ${n}`,confirm:'Confirmar ataque',none:'nenhuma',
- ph:['Tiro','Carga','Corpo a corpo'],phNo:'sem tiro (Bosque)',phNoCh:'sem carga',stop:n=>`Piqueiros travam: ${n}`,dmg:(a,b)=>`Tu fazes ${a} de dano · a IA faz ${b}`,lostL:'Perdas',
- melee:(a,b)=>`${a} contra ${b}`,resW:'Vences a batalha e ocupas o território.',resL:'Perdes: os sobreviventes recuam.',resDW:'Vences: os sobreviventes da IA recuam.',resDL:'A IA vence e ocupa o território.',resT:'Empate: ganha o defensor.',
- aiTurnTitle:'Batalhas da IA',bTitleA:n=>`Atacaste ${n}`,bTitleD:n=>`A IA atacou ${n}`,
- lRec:(p,c,t)=>p?`A IA recrutou ${c} em ${t}.`:`Recrutaste ${c} em ${t}.`,lMar:(p,n,a,b)=>p?`A IA marchou ${n} tropa(s) de ${a} para ${b}.`:`Marchaste ${n} tropa(s) de ${a} para ${b}.`,
- lConq:(p,t)=>p?`A IA conquistou ${t}.`:`Conquistaste ${t}.`,lBat:(p,t,w)=>`${p?'A IA atacou':'Atacaste'} ${t}: ${w===p?(p?'a IA venceu':'venceste'):(p?'a IA perdeu':'perdeste')}.`,
- lTac:(p,n,t)=>`${p?'A IA jogou':'Jogaste'} ${n}${t?' em '+t:''}.`,lDes:(p,c,t)=>`${p?'A IA jogou':'Jogaste'} Desertor: ${c} saiu de ${t}.`,lTra:(p,c,t)=>`${p?'A IA jogou':'Jogaste'} Traidor: ${c} mudou de lado (${t}).`,
- lSco:p=>p?'A IA jogou Batedor e comprou 2 tropas.':'Jogaste Batedor e compraste 2 tropas.',lStart:p=>p?'Conquista: a IA começa.':'Conquista: começas tu.',
- lWinCap:p=>p?'A IA tomou o teu Castelo.':'Tomaste a Fortaleza da IA!',lWinPts:p=>p?`A IA chegou a ${WIN} pontos de território.`:`Chegaste a ${WIN} pontos de território!`,lWipe:p=>p?'Ficaste sem exército.':'A IA ficou sem exército.',
- winMsg:'Vitória! O reino é teu.',loseMsg:'Derrota: a IA conquistou o reino.',tieMsg:'Empate.',think:'A IA está a dar ordens…',
- refTitle:'Tropas na Conquista',tacTitle:'Táticas na Conquista',zCtrl:p=>p===null?'Ninguém controla este território.':p?'Controlado pela IA.':'Controlado por ti.',zFog:'Nevoeiro: não pode ser atacado.',zMud:'Lama: ninguém marcha de ou para aqui.',
- cap0:'Tua capital',cap1:'Capital da IA'
+ name:'Batalha Campal',
+ abil:['','Moral: +1 a cada outra unidade tua nesta batalha.','Tiro: também conta (força 2) nas batalhas dos territórios vizinhos, sem sofrer baixas aí.','Pavês: +3 quando defendes.','Muro de lanças: vale 8 se o inimigo tiver cavalaria nesta batalha.','Escaramuça: +2 no Bosque, nos Pântanos e nas Colinas.','Resistente: conta a dobrar quando pagas baixas.','Rápida: marcha até 2 territórios; +2 quando atacas.','Carga: +3 quando atacas.','Comando: quando a recrutas, ganhas uma Marcha grátis neste turno.','Elite: se perderes a batalha, recua para um território vizinho em vez de morrer.'],
+ ush:['','Moral','Tiro','Pavês','Lanças','Escaramuça','Resistente','Rápida','Carga','Comando','Elite'],
+ ter:{CAS:'Quem o controla tem +3 nas batalhas aqui.',FOR:'Quem a controla tem +3 nas batalhas aqui; só se ataca com pelo menos 2 unidades.',TOW:'Vale 2 territórios para a vitória, mas não conta para os 3 adjacentes.',RIV:'A cavalaria não tem bónus de ataque aqui e a Cavalaria Ligeira não o atravessa numa marcha de 2.',FIE:'Campo aberto: a cavalaria tem mais +2 ao atacar aqui.',WOO:'Arqueiros e Besteiros não contam aqui, nem o apoio de Arqueiros vizinhos.',WAT:'Quem a controla reabastece até 7 cartas em vez de 6.',MAR:'Cada unidade de cavalaria tem −3 aqui e nenhum bónus de ataque.',HIL:'O defensor tem +2.'},
+ tac:{KE:'Recrutas o Rei como unidade de força 10 que dá +1 a cada outra unidade tua nesse território.',KF:'Recrutas o Rei como unidade de força 10 que dá +1 a cada outra unidade tua nesse território.',MER:'Recrutas uma unidade de força 8 com Carga (+3 ao atacar). É cavalaria.',SUP:'Recrutas até 2 tropas da mão com esta única ordem.',FOG:'Num território: ninguém pode atacar lá até ao início da tua próxima vez.',MUD:'Num território: ninguém marcha para lá nem de lá até ao início da tua próxima vez.',SCO:'Compras já 2 tropas do teu exército.',RED:'Marchas até 2 unidades tuas, 1 território cada.',DES:'Descartas uma unidade inimiga de força 6 ou menos, em qualquer território.',TRA:'Uma unidade inimiga de força 6 ou menos passa para o teu lado do mesmo território, se lá tiveres espaço.'},
+ rules:'<ol><li><b>Objetivo:</b> no início da tua vez, controlar <b>5 territórios</b> (a Vila vale 2) ou <b>3 adjacentes</b>.</li><li>Cada turno dás <b>2 ordens</b>: <b>Recrutar</b> (uma tropa da mão para o teu lado de um território que o adversário não controle), <b>Marchar</b> (uma unidade para um território vizinho), <b>Atacar</b> (travar batalha onde os dois têm unidades) ou jogar uma <b>Tática</b>. Depois repões a mão até 6.</li><li>No início da tua vez, cada território onde só tu tens unidades passa a ser teu.</li><li>Cada lado leva no máximo 4 unidades.</li><li><b>Batalha:</b> soma a força das unidades, das habilidades, do terreno e dos Arqueiros vizinhos. Quem perde fica sem as unidades desse território; quem ganha perde unidades que somem pelo menos metade da força do derrotado (a Infantaria Pesada conta a dobrar) e passa a controlar o território.</li><li>Empate: cada lado perde a sua unidade mais fraca.</li><li>Quem começa só tem 1 ordem no primeiro turno.</li></ol><p>Toca em <b>Atacar</b> para veres a batalha calculada antes de confirmares.</p>',
+ menuWar:'Jogar Batalha Campal (variante)',
+ stOrders:(n,f)=>`Ordens: <b>${n}</b>${f?` + ${f} marcha grátis`:''}`,stTerr:(a,b)=>`Territórios: <b>${a}</b> teus · <b>${b}</b> da IA`,stArmy:(a,b)=>`Exército: <b>${a}</b> tu · <b>${b}</b> IA`,stHand:n=>`Mão da IA: <b>${n}</b>`,
+ yourTurn:'Dá as tuas ordens: escolhe uma carta da mão, uma unidade tua no campo, ou carrega em Atacar num território.',
+ endOrders:'Terminar ordens',selUnit:'Toca no território para onde a queres marchar.',selCard:'Toca num território destacado.',noRecruit:'Não há território onde possas recrutar.',noMarch:'Esta unidade não pode marchar agora.',noOrders:'Já não tens ordens.',
+ playB:n=>`Jogar ${n}`,noTgt:'Sem alvo válido agora.',draw:'Repor a mão:',drawT:'Só tropas',drawTac:'1 tática + tropas',
+ mSup:n=>`Tropas de Apoio: recruta mais ${n} tropa(s) sem gastar ordens.`,mRed:n=>`Redistribuir: escolhe uma unidade tua e marcha 1 território (${n} restante(s)).`,mDes:'Desertor: escolhe uma unidade inimiga destacada.',mTra:'Traidor: escolhe uma unidade inimiga destacada.',mFog:'Escolhe o território para o Nevoeiro.',mMud:'Escolhe o território para a Lama.',done:'Terminar',cancel:'Cancelar',
+ attack:'Atacar',occupy:'Ocupar',you:'Tu',ai:'IA',ctrl0:'Teu',ctrl1:'Da IA',
+ pvTitle:n=>`Batalha: ${n}`,pvAtk:'Atacas com',pvDef:'A IA defende com',pvWin:'Vences. Perdas previstas:',pvLose:'Perdes. Ficas sem as unidades deste território.',pvTie:'Empate: cada lado perde a unidade mais fraca.',pvOcc:'Não há inimigos aqui: ocupas o território e passa a ser teu.',confirm:'Confirmar ataque',
+ total:'Total',arch:'Arqueiros vizinhos',drum:'Tamboreiros (+1 a cada outra)',king:'Rei (+1 a cada outra)',castle:'Controlo do território',hill:'Colinas (defesa)',none:'nenhuma',
+ rTitle:n=>`Resultado em ${n}`,rLine:(a,A,D,d)=>`${a} ${A} contra ${D} ${d}.`,rWin:w=>w?'A IA vence a batalha.':'Vences a batalha.',rTie:'Empate.',rLost:(w,l)=>`Perdas: ${w}.`,rRet:l=>`Recuou: ${l}.`,rOcc:p=>p?'A IA ocupou o território.':'Ocupaste o território.',rCtrl:p=>p?'O território passa para a IA.':'O território passa a ser teu.',
+ aiTurnTitle:'O que a IA fez',
+ lRec:(p,c,t)=>p?`A IA recrutou ${c} em ${t}.`:`Recrutaste ${c} em ${t}.`,lMar:(p,c,a,b)=>p?`A IA marchou ${c} de ${a} para ${b}.`:`Marchaste ${c} de ${a} para ${b}.`,
+ lOcc:(p,t)=>p?`A IA ocupou ${t}.`:`Ocupaste ${t}.`,lCl:(p,t)=>p?`A IA tomou o controlo de ${t}.`:`Tomaste o controlo de ${t}.`,lBat:(p,t,A,D,w)=>`${p?'A IA atacou':'Atacaste'} ${t}: ${A} contra ${D}. ${w===null?'Empate.':w===p?(p?'A IA venceu.':'Venceste.'):(p?'A IA perdeu.':'Perdeste.')}`,
+ lTac:(p,n,t)=>`${p?'A IA jogou':'Jogaste'} ${n}${t?' em '+t:''}.`,lDes:(p,c,t)=>`${p?'A IA jogou':'Jogaste'} Desertor: ${c} saiu de ${t}.`,lTra:(p,c,t)=>`${p?'A IA jogou':'Jogaste'} Traidor: ${c} mudou de lado em ${t}.`,
+ lSco:p=>p?'A IA jogou Batedor e comprou 2 tropas.':'Jogaste Batedor e compraste 2 tropas.',lFree:'Porta-estandarte: ganhaste uma marcha grátis.',lStart:p=>p?'Batalha Campal: a IA começa.':'Batalha Campal: começas tu.',
+ lWin:p=>p?'A IA conquistou a frente.':'Conquistaste a frente!',lOut:'Os dois exércitos estão esgotados: conta-se o território.',
+ winMsg:'Vitória! A frente é tua.',loseMsg:'Derrota: a IA conquistou a frente.',tieMsg:'Empate.',think:'A IA está a dar ordens…',
+ refTitle:'Tropas na Batalha Campal',tacTitle:'Táticas na Batalha Campal',zCtrl:p=>p===null?'Ninguém controla este território.':p?'Controlado pela IA.':'Controlado por ti.',zFog:'Nevoeiro: ninguém pode atacar aqui.',zMud:'Lama: ninguém marcha de ou para aqui.',zAtk:'Se atacares',zAiAtk:'Se a IA atacar'
 },
 en:{
- name:'Conquest',
- abil:['','Morale: +1 to each other troop of yours in melee.','Shot 2. Also fires in battles on neighbouring territories, without taking damage.','Shot 3.','Pike wall: stops one attacking cavalry.','Skirmish: +2 in melee in Woodland, Marshes and Hills.','Armour: counts double when paying damage.','Charge 3. A cavalry-only group may march 2 territories.','Charge 4.','Command: with at least one on the map you have 4 orders per turn.','Armour: counts double when paying damage.'],
- ush:['','Morale','Shot 2','Shot 3','Pikes','Skirmish','Armour','Charge 3','Charge 4','Command','Armour'],
- ter:{CAS:'Your capital. Walls: even when empty it defends with a strength-10 militia, and you get +3 in melee defending it. You recruit 2 troops per order here. If the AI takes it, you lose.',FOR:'The AI capital. Walls: even when empty it defends with a strength-10 militia, plus +3 in melee. The AI recruits 2 troops per order here. Take it and you win.',TOW:'Worth 2 points for victory. Whoever controls it draws 3 cards per turn.',RIV:'Cavalry does not charge here, and a double march cannot cross it.',FIE:'Open ground: each free cavalry deals 2 more charge damage.',WOO:'No shooting phase in battles here.',WAT:'Archers here fire in battles up to 2 territories away.',MAR:'Cavalry does not charge here, and a double march cannot cross it.',HIL:'The defender gets +2 in melee, and each defending shooter deals +1.'},
- tac:{KE:'Recruit the King (strength 10) on one of your territories. Gives +1 to each other troop of yours in melee.',KF:'Recruit the King (strength 10) on one of your territories. Gives +1 to each other troop of yours in melee.',MER:'Recruit a strength-8 cavalry with Charge 4.',SUP:'Recruit 2 troops with a single order, on your territories.',FOG:'One of your territories cannot be attacked until the start of your next turn.',MUD:'Nobody marches into or out of a territory until the start of your next turn.',SCO:'Draw 2 troops now.',RED:'Make a free march, even with troops that already marched.',DES:'Discard an enemy troop of strength 6 or less.',TRA:'An enemy troop of strength 6 or less joins you, on one of your territories next to it (if none, it is discarded).'},
- rules:'<ol><li><b>Goal:</b> take the enemy capital (Fortress), or have 8 territory points at the start of your turn (the Town counts 2). Your capital is the Castle.</li><li>Each turn you give <b>3 orders</b> (4 with a Bannerman on the map): <b>Recruit</b> a troop on one of your territories (2 at the capital), <b>March</b> some or all troops from a territory to a neighbour, or play a <b>Tactic</b>. Then draw 2 cards.</li><li>A territory where only your troops stand becomes yours at the start of your next turn. Marching where the enemy stands is a <b>battle</b>, and the winner takes the territory at once.</li><li><b>Capitals:</b> have walls, with a strength-10 militia even when empty, and +3 when defending. A conquered capital is yours (and you win) at the start of your next turn, if you are still there.</li><li><b>Battle in 3 phases:</b> shooting (Archers 2, Crossbowmen 3, plus neighbouring Archers), charge (attacker\'s cavalry; each Pikeman stops one), melee (sum of troops; the loser takes the difference).</li><li><b>Damage:</b> remove troops whose total gets as close as possible to the damage without exceeding it. Armour (6 and 10) counts double.</li><li>The loser retreats with its survivors. Each territory holds up to 6 troops.</li></ol><p>Tap one of your territories to pick the army, then the destination. Before attacking you see the battle worked out phase by phase.</p>',
- menuWar:'Play Conquest (variant)',
- stOrders:n=>`Orders: <b>${n}</b>`,stPts:(a,b)=>`Points: <b>${a}</b> you · <b>${b}</b> AI (${WIN} wins)`,stArmy:(a,b)=>`Army: <b>${a}</b> you · <b>${b}</b> AI`,stHand:n=>`AI hand: <b>${n}</b>`,
- yourTurn:'Give your orders: choose a card from your hand, or tap one of your territories to march with its troops.',
- endOrders:'End orders',selArmy:n=>`Army chosen (${n} troops). Tap troops to add or remove them, then the destination.`,noDest:'This group has nowhere to march.',selCard:'Tap a highlighted territory.',noRecruit:'None of your territories has room.',noOrders:'You have no orders left.',
- playB:n=>`Play ${n}`,noTgt:'No valid target right now.',draw:n=>`Draw ${n} cards:`,drawT:'Troops only',drawTac:'1 tactic + troops',
- mCap:'Capital: you may recruit 1 more troop here without spending an order.',mSup:n=>`Support Troops: recruit ${n} more troop(s) without spending orders.`,mRed:'Redeploy: choose one of your territories and march with its troops (free).',done:'Done',cancel:'Cancel',
- you:'You',ai:'AI',
- pvTitle:n=>`Battle: ${n}`,confirm:'Confirm attack',none:'none',
- ph:['Shooting','Charge','Melee'],phNo:'no shooting (Woodland)',phNoCh:'no charge',stop:n=>`Pikes stop: ${n}`,dmg:(a,b)=>`You deal ${a} damage · the AI deals ${b}`,lostL:'Losses',
- melee:(a,b)=>`${a} against ${b}`,resW:'You win the battle and occupy the territory.',resL:'You lose: the survivors retreat.',resDW:'You win: the AI survivors retreat.',resDL:'The AI wins and occupies the territory.',resT:'Tie: the defender wins.',
- aiTurnTitle:'AI battles',bTitleA:n=>`You attacked ${n}`,bTitleD:n=>`The AI attacked ${n}`,
- lRec:(p,c,t)=>p?`The AI recruited ${c} at ${t}.`:`You recruited ${c} at ${t}.`,lMar:(p,n,a,b)=>p?`The AI marched ${n} troop(s) from ${a} to ${b}.`:`You marched ${n} troop(s) from ${a} to ${b}.`,
- lConq:(p,t)=>p?`The AI conquered ${t}.`:`You conquered ${t}.`,lBat:(p,t,w)=>`${p?'The AI attacked':'You attacked'} ${t}: ${w===p?(p?'the AI won':'you won'):(p?'the AI lost':'you lost')}.`,
- lTac:(p,n,t)=>`${p?'The AI played':'You played'} ${n}${t?' on '+t:''}.`,lDes:(p,c,t)=>`${p?'The AI played':'You played'} Deserter: ${c} left ${t}.`,lTra:(p,c,t)=>`${p?'The AI played':'You played'} Traitor: ${c} switched sides (${t}).`,
- lSco:p=>p?'The AI played Scout and drew 2 troops.':'You played Scout and drew 2 troops.',lStart:p=>p?'Conquest: the AI starts.':'Conquest: you start.',
- lWinCap:p=>p?'The AI took your Castle.':'You took the AI Fortress!',lWinPts:p=>p?`The AI reached ${WIN} territory points.`:`You reached ${WIN} territory points!`,lWipe:p=>p?'Your army is gone.':'The AI army is gone.',
- winMsg:'Victory! The kingdom is yours.',loseMsg:'Defeat: the AI conquered the kingdom.',tieMsg:'Draw.',think:'The AI is giving orders…',
- refTitle:'Troops in Conquest',tacTitle:'Tactics in Conquest',zCtrl:p=>p===null?'Nobody controls this territory.':p?'Controlled by the AI.':'Controlled by you.',zFog:'Fog: cannot be attacked.',zMud:'Mud: nobody marches into or out of here.',
- cap0:'Your capital',cap1:'AI capital'
+ name:'Pitched Battle',
+ abil:['','Morale: +1 to each other unit of yours in this battle.','Volley: also counts (strength 2) in battles on neighbouring territories, without taking losses there.','Pavise: +3 when defending.','Pike wall: worth 8 if the enemy has cavalry in this battle.','Skirmish: +2 in Woodland, Marshes and Hills.','Sturdy: counts double when paying losses.','Swift: marches up to 2 territories; +2 when attacking.','Charge: +3 when attacking.','Command: when recruited, you gain a free March this turn.','Elite: if you lose the battle, retreats to a neighbouring territory instead of dying.'],
+ ush:['','Morale','Volley','Pavise','Pikes','Skirmish','Sturdy','Swift','Charge','Command','Elite'],
+ ter:{CAS:'Whoever controls it gets +3 in battles here.',FOR:'Whoever controls it gets +3 in battles here; it can only be attacked with at least 2 units.',TOW:'Worth 2 territories for victory, but does not count for 3 adjacent.',RIV:'Cavalry gets no attack bonus here, and Light Cavalry cannot cross it in a 2-step march.',FIE:'Open ground: cavalry gets a further +2 when attacking here.',WOO:'Archers and Crossbowmen do not count here, nor does support from neighbouring Archers.',WAT:'Whoever controls it refills to 7 cards instead of 6.',MAR:'Each cavalry unit gets −3 here and no attack bonus.',HIL:'The defender gets +2.'},
+ tac:{KE:'Recruit the King as a strength-10 unit that gives +1 to each other unit of yours in that territory.',KF:'Recruit the King as a strength-10 unit that gives +1 to each other unit of yours in that territory.',MER:'Recruit a strength-8 unit with Charge (+3 when attacking). It is cavalry.',SUP:'Recruit up to 2 troops from your hand with this single order.',FOG:'On a territory: nobody may attack there until the start of your next turn.',MUD:'On a territory: nobody marches into or out of it until the start of your next turn.',SCO:'Draw 2 troops from your army now.',RED:'March up to 2 of your units, 1 territory each.',DES:'Discard an enemy unit of strength 6 or less, on any territory.',TRA:'An enemy unit of strength 6 or less switches to your side of the same territory, if you have room there.'},
+ rules:'<ol><li><b>Goal:</b> at the start of your turn, control <b>5 territories</b> (the Town counts 2) or <b>3 adjacent</b> ones.</li><li>Each turn you give <b>2 orders</b>: <b>Recruit</b> (a troop from your hand to your side of a territory your opponent does not control), <b>March</b> (a unit to a neighbouring territory), <b>Attack</b> (fight a battle where both sides have units) or play a <b>Tactic</b>. Then refill your hand to 6.</li><li>At the start of your turn, every territory where only you have units becomes yours.</li><li>Each side holds at most 4 units.</li><li><b>Battle:</b> add the strength of the units, abilities, terrain and neighbouring Archers. The loser loses all units in that territory; the winner loses units worth at least half the loser\'s strength (Heavy Infantry counts double) and takes control of the territory.</li><li>Tie: each side loses its weakest unit.</li><li>The first player has only 1 order on their first turn.</li></ol><p>Tap <b>Attack</b> to see the battle worked out before you confirm.</p>',
+ menuWar:'Play Pitched Battle (variant)',
+ stOrders:(n,f)=>`Orders: <b>${n}</b>${f?` + ${f} free march`:''}`,stTerr:(a,b)=>`Territories: <b>${a}</b> yours · <b>${b}</b> AI`,stArmy:(a,b)=>`Army: <b>${a}</b> you · <b>${b}</b> AI`,stHand:n=>`AI hand: <b>${n}</b>`,
+ yourTurn:'Give your orders: choose a card from your hand, one of your units on the field, or press Attack on a territory.',
+ endOrders:'End orders',selUnit:'Tap the territory you want to march to.',selCard:'Tap a highlighted territory.',noRecruit:'There is no territory where you can recruit.',noMarch:'This unit cannot march now.',noOrders:'You have no orders left.',
+ playB:n=>`Play ${n}`,noTgt:'No valid target right now.',draw:'Refill your hand:',drawT:'Troops only',drawTac:'1 tactic + troops',
+ mSup:n=>`Support Troops: recruit ${n} more troop(s) without spending orders.`,mRed:n=>`Redeploy: choose one of your units and march 1 territory (${n} left).`,mDes:'Deserter: choose a highlighted enemy unit.',mTra:'Traitor: choose a highlighted enemy unit.',mFog:'Choose the territory for the Fog.',mMud:'Choose the territory for the Mud.',done:'Done',cancel:'Cancel',
+ attack:'Attack',occupy:'Occupy',you:'You',ai:'AI',ctrl0:'Yours',ctrl1:'AI',
+ pvTitle:n=>`Battle: ${n}`,pvAtk:'You attack with',pvDef:'The AI defends with',pvWin:'You win. Expected losses:',pvLose:'You lose. Your units in this territory are destroyed.',pvTie:'Tie: each side loses its weakest unit.',pvOcc:'No enemies here: you occupy the territory and it becomes yours.',confirm:'Confirm attack',
+ total:'Total',arch:'Neighbouring Archers',drum:'Drummers (+1 to each other)',king:'King (+1 to each other)',castle:'Territory control',hill:'Hills (defence)',none:'none',
+ rTitle:n=>`Result at ${n}`,rLine:(a,A,D,d)=>`${a} ${A} against ${D} ${d}.`,rWin:w=>w?'The AI wins the battle.':'You win the battle.',rTie:'Tie.',rLost:(w,l)=>`Losses: ${w}.`,rRet:l=>`Retreated: ${l}.`,rOcc:p=>p?'The AI occupied the territory.':'You occupied the territory.',rCtrl:p=>p?'The territory passes to the AI.':'The territory is now yours.',
+ aiTurnTitle:'What the AI did',
+ lRec:(p,c,t)=>p?`The AI recruited ${c} at ${t}.`:`You recruited ${c} at ${t}.`,lMar:(p,c,a,b)=>p?`The AI marched ${c} from ${a} to ${b}.`:`You marched ${c} from ${a} to ${b}.`,
+ lOcc:(p,t)=>p?`The AI occupied ${t}.`:`You occupied ${t}.`,lCl:(p,t)=>p?`The AI took control of ${t}.`:`You took control of ${t}.`,lBat:(p,t,A,D,w)=>`${p?'The AI attacked':'You attacked'} ${t}: ${A} against ${D}. ${w===null?'Tie.':w===p?(p?'The AI won.':'You won.'):(p?'The AI lost.':'You lost.')}`,
+ lTac:(p,n,t)=>`${p?'The AI played':'You played'} ${n}${t?' on '+t:''}.`,lDes:(p,c,t)=>`${p?'The AI played':'You played'} Deserter: ${c} left ${t}.`,lTra:(p,c,t)=>`${p?'The AI played':'You played'} Traitor: ${c} switched sides at ${t}.`,
+ lSco:p=>p?'The AI played Scout and drew 2 troops.':'You played Scout and drew 2 troops.',lFree:'Bannerman: you gained a free march.',lStart:p=>p?'Pitched Battle: the AI starts.':'Pitched Battle: you start.',
+ lWin:p=>p?'The AI conquered the front.':'You conquered the front!',lOut:'Both armies are exhausted: territory is counted.',
+ winMsg:'Victory! The front is yours.',loseMsg:'Defeat: the AI conquered the front.',tieMsg:'Draw.',think:'The AI is giving orders…',
+ refTitle:'Troops in Pitched Battle',tacTitle:'Tactics in Pitched Battle',zCtrl:p=>p===null?'Nobody controls this territory.':p?'Controlled by the AI.':'Controlled by you.',zFog:'Fog: nobody may attack here.',zMud:'Mud: nobody marches into or out of here.',zAtk:'If you attack',zAiAtk:'If the AI attacks'
 }};
 const WS=()=>WTXT[LANG];
 const isUnitTac=c=>c.k!=='troop'&&(c.t==='KE'||c.t==='KF'||c.t==='MER');
 const unitBase=c=>c.k==='troop'?c.v:c.t==='MER'?8:10;
 const isCav=c=>(c.k==='troop'&&(c.v===7||c.v===8))||c.t==='MER';
-const isT=(c,v)=>c.k==='troop'&&c.v===v;
-const armour=c=>isT(c,6)||isT(c,10);
 const uname=c=>c.k==='troop'?`${c.v} ${colN(c.c)}`:tN(c.t);
-const ctn=(s,i)=>terN(s.cells[i].ter);
-const wl=(s,m)=>{if(s===W){W.log.unshift(m);if(W.log.length>120)W.log.pop()}};
-const adj=i=>{const r=Math.floor(i/3),c=i%3,o=[];if(r>0)o.push(i-3);if(r<2)o.push(i+3);if(c>0)o.push(i-1);if(c<2)o.push(i+1);return o};
-const dist=(a,b)=>Math.abs(Math.floor(a/3)-Math.floor(b/3))+Math.abs(a%3-b%3);
-const pts=(s,p)=>s.cells.reduce((a,C)=>a+(C.ctrl===p?(C.ter==='TOW'?2:1):0),0);
-const own=(s,i)=>s.cells[i].u.length?s.cells[i].who:null;
-function canRecAt(s,p,i){const C=s.cells[i];return C.ctrl===p&&(!C.u.length||C.who===p)&&C.u.length<6}
-/* dano: o dono escolhe tropas cuja soma fique o mais perto possível do dano sem o passar */
-function payDmg(us,d){const n=us.length;if(d<=0||!n)return[];let bm=0,bw=-1,bl=1e9;
- for(let m=1;m<(1<<n);m++){let w=0,l=0;for(let k=0;k<n;k++)if(m>>k&1){const b=unitBase(us[k]);w+=armour(us[k])?2*b:b;l+=b}
-  if(w<=d&&(w>bw||(w===bw&&l<bl))){bw=w;bl=l;bm=m}}
- return us.filter((c,k)=>bm>>k&1)}
-function shooters(s,p,b,inBattle,ter,def){if(ter==='WOO')return 0;let t=0;
- for(const c of inBattle){if(isT(c,2))t+=2+(def&&ter==='HIL'?1:0);if(isT(c,3))t+=3+(def&&ter==='HIL'?1:0)}
- s.cells.forEach((C,j)=>{if(j===b||C.who!==p||!C.u.length)return;const dd=dist(j,b),rng=C.ter==='WAT'?2:1;if(dd<=rng)for(const c of C.u)if(isT(c,2)&&!inBattle.includes(c))t+=2});
- return t}
-function melee(us,ter,capOwn,def){const n=us.length;let t=0;for(const c of us){t+=unitBase(c);if(isT(c,5)&&(ter==='WOO'||ter==='MAR'||ter==='HIL'))t+=2}
- const dr=us.filter(c=>isT(c,1)).length,kg=us.filter(c=>c.t==='KE'||c.t==='KF').length;
- if(n>1)t+=(dr+kg)*(n-1);if(def&&capOwn)t+=3;if(def&&ter==='HIL')t+=2;return t}
-/* batalha: cálculo puro (não muda o estado) */
-const isSiege=(s,p,b)=>{const C=s.cells[b];return(C.u.length&&C.who!==p)||(b===CAP[1-p]&&C.ctrl===1-p)};
-function battleCalc(s,p,a,b,group){const C=s.cells[b],o=1-p,ter=C.ter,capOwn=CAP[o]===b;
- let A=group.slice(),D=C.u.slice();const ph=[];const rm=(arr,l)=>arr.filter(c=>!l.includes(c));
- const sA=shooters(s,p,b,A,ter,false),sD=shooters(s,o,b,D,ter,true);
- const lD1=payDmg(D,sA),lA1=payDmg(A,sD);A=rm(A,lA1);D=rm(D,lD1);ph.push({k:0,a:sA,d:sD,la:lA1,ld:lD1,no:ter==='WOO'});
- let stopped=[],lD2=[],cdm=0;const noCh=ter==='RIV'||ter==='MAR';
- if(A.length&&D.length&&!noCh){const cav=A.filter(isCav).sort((x,y)=>unitBase(y)-unitBase(x)),pk=D.filter(c=>isT(c,4)).length;
-  stopped=cav.slice(0,pk);for(const c of cav.slice(pk))cdm+=(isT(c,7)?3:4)+(ter==='FIE'?2:0);lD2=payDmg(D,cdm);D=rm(D,lD2)}
- ph.push({k:1,a:cdm,d:0,la:[],ld:lD2,stopped,no:noCh});
- let ma=0,md=0,la3=[],ld3=[],win;
- if(!A.length)win=o;else if(!D.length&&!capOwn)win=p;
- else{const fa=A.filter(c=>!stopped.includes(c));ma=melee(fa,ter,false,false);md=melee(D,ter,capOwn,true)+(capOwn?MIL:0);
-  if(ma>md){win=p;ld3=payDmg(D,ma-md);D=rm(D,ld3)}else{win=o;if(md>ma){la3=payDmg(A,md-ma);A=rm(A,la3)}}}
- ph.push({k:2,a:ma,d:md,la:la3,ld:ld3});
- return{p,a,b,ph,win,survA:A,survD:D,lostA:group.filter(c=>!A.includes(c)),lostD:C.u.filter(c=>!D.includes(c))}}
-function retreatCell(s,q,b,n){let best=null,bs=-1;for(const j of adj(b)){const C=s.cells[j];if(C.ctrl!==q||(C.u.length&&C.who!==q)||C.u.length+n>6||C.mud!==null)continue;const sc=(j===CAP[q]?5:0)+C.u.length;if(sc>bs){bs=sc;best=j}}return best}
-function applyBattle(s,r){const{p,a,b}=r,o=1-p,C=s.cells[b],F=s.cells[a];
- for(const c of r.lostA)s.disc.push(c);for(const c of r.lostD)s.disc.push(c);
- F.u=F.u.filter(c=>!r.survA.includes(c)&&!r.lostA.includes(c));
- if(r.win===p){const j=r.survD.length?retreatCell(s,o,b,r.survD.length):null;
-  if(j!==null){s.cells[j].u.push(...r.survD);s.cells[j].who=o;r.ret=j}else for(const c of r.survD)s.disc.push(c);
-  C.u=r.survA.slice();C.who=p;if(b!==CAP[o])C.ctrl=p;for(const c of r.survA)s.moved.add(c.id)}
- else{C.u=r.survD.slice();F.u.push(...r.survA);if(r.survA.length)F.who=p;for(const c of r.survA)s.moved.add(c.id)}
- if(!F.u.length)F.who=null;if(!C.u.length)C.who=null;
- }
-/* ações */
+const wtn=(s,i)=>`${terN(s.terr[i].ter)} (${i+1})`;
+const wl=(s,m)=>{if(s===W){W.log.unshift(m);if(W.log.length>100)W.log.pop()}};
+function wStr(s,p,i,atk){const T=s.terr[i],ter=T.ter,o=1-p,ws=WS();let t=0;const rows=[];const add=(l,v)=>{if(v){t+=v;rows.push([l,v])}};
+ const act=T.u[p].filter(c=>!(ter==='WOO'&&c.k==='troop'&&(c.v===2||c.v===3)));const ecav=T.u[o].some(isCav);
+ for(const c of act){let v=unitBase(c);
+  if(c.k==='troop'){if(c.v===4&&ecav)v=8;if(c.v===3&&!atk)v+=3;if(c.v===5&&(ter==='WOO'||ter==='MAR'||ter==='HIL'))v+=2}
+  if(isCav(c)){if(ter==='MAR')v=Math.max(0,v-3);else if(atk&&ter!=='RIV'){v+=(c.k==='troop'&&c.v===7)?2:3;if(ter==='FIE')v+=2}}
+  add(uname(c),v)}
+ const n=act.length,dr=act.filter(c=>c.k==='troop'&&c.v===1).length,kg=act.filter(c=>c.t==='KE'||c.t==='KF').length;
+ if(dr&&n>1)add(ws.drum,dr*(n-1));if(kg&&n>1)add(ws.king,kg*(n-1));
+ if((ter==='CAS'||ter==='FOR')&&T.ctrl===p)add(ws.castle,3);
+ if(ter==='HIL'&&!atk)add(ws.hill,2);
+ if(ter!=='WOO')for(const j of[i-1,i+1])if(j>=0&&j<9){const a=s.terr[j].u[p].filter(c=>c.k==='troop'&&c.v===2).length;if(a)add(ws.arch,2*a)}
+ return{t,rows}}
+function wWins(s,p){let t=0,run=0;for(const T of s.terr){if(T.ctrl===p){t+=T.ter==='TOW'?2:1;if(T.ter==='TOW')run=0;else if(++run>=3)return true}else run=0}return t>=5}
+const wCount=(s,p)=>s.terr.reduce((a,T)=>a+(T.ctrl===p?(T.ter==='TOW'?2:1):0),0);
+const wRoom=(s,p,i)=>s.terr[i].u[p].length<4;
+const canRec=(s,p,i)=>s.terr[i].ctrl!==1-p&&wRoom(s,p,i);
+function marchDests(s,p,i,c,one){const T=s.terr[i];if(T.mud!==null)return[];const out=[];
+ for(const d of[-1,1]){const j=i+d;if(j<0||j>8)continue;const J=s.terr[j];if(J.mud!==null)continue;
+  if(wRoom(s,p,j))out.push(j);
+  if(!one&&c.k==='troop'&&c.v===7&&J.ter!=='RIV'){const k=j+d;if(k>=0&&k<=8&&s.terr[k].mud===null&&wRoom(s,p,k))out.push(k)}}
+ return out}
+function canAtk(s,p,i){const T=s.terr[i];if(!T.u[p].length||T.fog!==null)return false;
+ if(!T.u[1-p].length)return false;
+ if(T.ter==='FOR'&&T.ctrl!==p&&T.u[1-p].length&&T.u[p].length<2)return false;return true}
+function retreatDest(s,q,i){let best=null,bs=-1;for(const j of[i-1,i+1]){if(j<0||j>8||!wRoom(s,q,j))continue;const sc=(s.terr[j].ctrl===q?10:0)+s.terr[j].u[q].length;if(sc>bs){bs=sc;best=j}}return best}
+function wBattle(s,p,i){const T=s.terr[i],o=1-p;
+ if(!T.u[o].length){T.ctrl=p;return{i,att:p,occ:true}}
+ const A=wStr(s,p,i,true),D=wStr(s,o,i,false),r={i,att:p,A,D,lost:[[],[]],ret:[],win:null};
+ if(A.t===D.t){for(const q of[p,o]){const us=T.u[q];let mi=0;us.forEach((c,k)=>{if(unitBase(c)<unitBase(us[mi]))mi=k});const c=us.splice(mi,1)[0];r.lost[q].push(c);s.disc.push(c)}return r}
+ const w=A.t>D.t?p:o,l=1-w,ls=(w===p?D:A).t;
+ for(const c of T.u[l]){if(c.k==='troop'&&c.v===10){const j=retreatDest(s,l,i);if(j!==null){s.terr[j].u[l].push(c);r.ret.push([c,j]);continue}}r.lost[l].push(c);s.disc.push(c)}
+ T.u[l]=[];
+ const q=Math.ceil(ls/2),us=T.u[w],n=us.length;let bm=(1<<n)-1,bv=1e9;
+ for(let m=0;m<(1<<n);m++){let cov=0,val=0;for(let k=0;k<n;k++)if(m>>k&1){const b=unitBase(us[k]);cov+=(us[k].k==='troop'&&us[k].v===6)?2*b:b;val+=b}if(cov>=q&&val<bv){bv=val;bm=m}}
+ const keep=[];us.forEach((c,k)=>{if(bm>>k&1){r.lost[w].push(c);s.disc.push(c)}else keep.push(c)});T.u[w]=keep;
+ r.win=w;if(keep.length)T.ctrl=w;return r}
+/* ações (servem para o jogo real e para as simulações da IA) */
+function wSpend(s,march){if(march&&s.free>0)s.free--;else s.orders--}
 const wRm=(s,p,c)=>{const h=s.hand[p];h.splice(h.indexOf(c),1)};
-function aRec(s,p,c,i,free){wRm(s,p,c);const C=s.cells[i];C.u.push(c);C.who=p;if(!free)s.orders--;
- if(c.k!=='troop')wl(s,WS().lTac(p,tN(c.t),ctn(s,i)));else wl(s,WS().lRec(p,uname(c),ctn(s,i)))}
-function canMove(s,p,a,b,grp,two){const C=s.cells[b];if(s.cells[a].mud!==null||C.mud!==null)return false;
- if(isSiege(s,p,b)){if(C.fog===1-p)return false;return true}
- return C.u.length+grp.length<=6}
-function dests(s,p,a,grp,free){if(!grp.length)return[];const out=new Set();
- for(const j of adj(a))if(canMove(s,p,a,j,grp))out.add(j);
- if(grp.every(isCav)){for(const j of adj(a)){const J=s.cells[j];if(J.ter==='RIV'||J.ter==='MAR'||J.mud!==null||isSiege(s,p,j))continue;
-   for(const k of adj(j))if(k!==a&&canMove(s,p,a,k,grp))out.add(k)}}
- return[...out]}
-function aMarch(s,p,a,b,grp,free){if(!free)s.orders--;const C=s.cells[b],F=s.cells[a];
- if(isSiege(s,p,b)){const r=battleCalc(s,p,a,b,grp);applyBattle(s,r);wl(s,WS().lBat(p,ctn(s,b),r.win));if(s===W)W.rep.push(r);return r}
- F.u=F.u.filter(c=>!grp.includes(c));if(!F.u.length)F.who=null;C.u.push(...grp);C.who=p;for(const c of grp)s.moved.add(c.id);
- wl(s,WS().lMar(p,grp.length,ctn(s,a),ctn(s,b)));
- return null}
-function aTac(s,p,c){wRm(s,p,c);s.disc.push(c);s.orders--}
-function aFog(s,p,c,i,k){aTac(s,p,c);s.cells[i][k]=p;wl(s,WS().lTac(p,tN(c.t),ctn(s,i)))}
-function aDes(s,p,c,i,x){aTac(s,p,c);const C=s.cells[i],u=C.u.splice(x,1)[0];s.disc.push(u);if(!C.u.length)C.who=null;wl(s,WS().lDes(p,uname(u),ctn(s,i)))}
-function aTra(s,p,c,i,x){aTac(s,p,c);const C=s.cells[i],u=C.u.splice(x,1)[0];if(!C.u.length)C.who=null;
- const j=adj(i).find(j=>canRecAt(s,p,j));if(j!==undefined){s.cells[j].u.push(u);s.cells[j].who=p;s.moved.add(u.id)}else s.disc.push(u);wl(s,WS().lTra(p,uname(u),ctn(s,j!==undefined?j:i)))}
+function aRec(s,p,c,i,free){wRm(s,p,c);s.terr[i].u[p].push(c);if(!free)wSpend(s,false);if(c.k==='troop'&&c.v===9){s.free++;if(p===0)wl(s,WS().lFree)}
+ if(c.k!=='troop')wl(s,WS().lTac(p,tN(c.t),wtn(s,i)));else wl(s,WS().lRec(p,uname(c),wtn(s,i)))}
+function aMar(s,p,i,c,j,free){const T=s.terr[i];T.u[p].splice(T.u[p].indexOf(c),1);s.terr[j].u[p].push(c);if(!free)wSpend(s,true);wl(s,WS().lMar(p,uname(c),wtn(s,i),wtn(s,j)))}
+function aAtk(s,p,i){wSpend(s,false);const r=wBattle(s,p,i);if(r.occ)wl(s,WS().lOcc(p,wtn(s,i)));else wl(s,WS().lBat(p,wtn(s,i),r.A.t,r.D.t,r.win));if(s===W)W.rep.push(r);return r}
+function aTac(s,p,c){wRm(s,p,c);s.disc.push(c);wSpend(s,false)}
+function aFog(s,p,c,i,k){aTac(s,p,c);s.terr[i][k]=p;wl(s,WS().lTac(p,tN(c.t),wtn(s,i)))}
+function aDes(s,p,c,i,x){aTac(s,p,c);const u=s.terr[i].u[1-p].splice(x,1)[0];s.disc.push(u);wl(s,WS().lDes(p,uname(u),wtn(s,i)))}
+function aTra(s,p,c,i,x){aTac(s,p,c);const u=s.terr[i].u[1-p].splice(x,1)[0];s.terr[i].u[p].push(u);wl(s,WS().lTra(p,uname(u),wtn(s,i)))}
 function aSco(s,p,c){aTac(s,p,c);for(let k=0;k<2;k++)if(s.deck[p].length)s.hand[p].push(s.deck[p].pop());wl(s,WS().lSco(p))}
 /* IA */
-const wClone=s=>({cells:s.cells.map(C=>({ter:C.ter,ctrl:C.ctrl,who:C.who,fog:C.fog,mud:C.mud,u:C.u.slice()})),hand:[s.hand[0].slice(),s.hand[1].slice()],deck:[s.deck[0].slice(),s.deck[1].slice()],tdeck:s.tdeck.slice(),disc:s.disc.slice(),turn:s.turn,orders:s.orders,over:s.over,moved:new Set(s.moved)});
-const matOf=(s,p)=>s.cells.reduce((a,C)=>a+(C.who===p?C.u.reduce((x,c)=>x+unitBase(c),0):0),0);
-function wEval(s,p){const o=1-p;if(s.over===p)return 1e5;if(s.over===o)return -1e5;
- const P=pts(s,p),O=pts(s,o);if(O>=WIN)return -5e4;let e=P>=WIN?3000:0;
- e+=40*(P-O)+1.1*(matOf(s,p)-matOf(s,o))+s.hand[p].length*.6;
- s.cells.forEach((C,i)=>{const w=(C.ter==='TOW'?2:1)*40;
-  if(C.who===o&&C.u.length&&C.ctrl!==o)e-=(i===CAP[p]?6000:(C.ter==='TOW'?2:1)*25);
-  if(C.ctrl===p){for(const j of adj(i)){const E=s.cells[j];if(E.who!==o||!E.u.length||E.mud!==null||C.mud!==null||C.fog===p)continue;
-    if((!C.u.length||C.who!==p)&&i!==CAP[p]){e-=w*.7;continue}
-    const r=battleCalc(s,o,j,i,E.u);if(r.win===o)e-=(i===CAP[p]?4000:w)+.8*C.u.reduce((x,c)=>x+unitBase(c),0);else e+=4}}
-  if(C.who===p&&C.u.length){const str=C.u.reduce((x,c)=>x+unitBase(c),0);e+=str*.12*(4-dist(i,CAP[o]));
-   if(C.ctrl!==p)e+=(i===CAP[o]?2500:(C.ter==='TOW'?2:1)*25);
-   for(const j of adj(i)){const E=s.cells[j];if(E.ctrl===p)continue;if(isSiege(s,p,j)){const r=battleCalc(s,p,i,j,C.u);if(r.win===p)e+=12+(E.ter==='TOW'?20:10)}else e+=6}}});
- return e}
-function groupsOf(s,p,i,free){const us=s.cells[i].u.filter(c=>free||!s.moved.has(c.id));if(!us.length)return[];const g=[us];
- if(us.length>=2){const srt=us.slice().sort((a,b)=>unitBase(a)-unitBase(b));g.push(srt.slice(1));g.push(srt.slice(-1))}
- const cv=us.filter(isCav);if(cv.length&&cv.length<us.length)g.push(cv);return g}
-function wMoves(s,p){const mv=[],o=1-p,h=s.hand[p];if(s.orders<=0)return mv;
- for(const c of h){if(c.k==='troop'||isUnitTac(c)){for(let i=0;i<9;i++)if(canRecAt(s,p,i))mv.push(st=>{aRec(st,p,c,i);if(i===CAP[p]&&c.k==='troop'){const x=st.hand[p].filter(y=>y.k==='troop').sort((a,b)=>b.v-a.v)[0];if(x&&canRecAt(st,p,i))aRec(st,p,x,i,true)}});continue}
-  if(c.t==='FOG')for(let i=0;i<9;i++){if(s.cells[i].ctrl===p&&s.cells[i].fog===null&&adj(i).some(j=>s.cells[j].who===o&&s.cells[j].u.length))mv.push(st=>aFog(st,p,c,i,'fog'))}
-  if(c.t==='MUD')for(let i=0;i<9;i++){if(s.cells[i].mud===null&&s.cells[i].who===o&&s.cells[i].u.length)mv.push(st=>aFog(st,p,c,i,'mud'))}
-  if(c.t==='DES'||c.t==='TRA')s.cells.forEach((C,i)=>{if(C.who===o)C.u.forEach((u,x)=>{if(unitBase(u)<=6)mv.push(st=>c.t==='DES'?aDes(st,p,c,i,x):aTra(st,p,c,i,x))})});
-  if(c.t==='SCO'&&s.deck[p].length)mv.push(st=>aSco(st,p,c));
-  if(c.t==='SUP'){const tr=h.filter(x=>x.k==='troop').sort((a,b)=>b.v-a.v).slice(0,2);if(tr.length)for(let i=0;i<9;i++)if(canRecAt(s,p,i)&&s.cells[i].u.length+tr.length<=6)mv.push(st=>{aTac(st,p,c);wl(st,WS().lTac(p,tN(c.t),ctn(st,i)));for(const x of tr)aRec(st,p,x,i,true)})}}
- s.cells.forEach((C,i)=>{if(C.who!==p)return;for(const g of groupsOf(s,p,i,false))for(const j of dests(s,p,i,g))mv.push(st=>aMarch(st,p,i,j,g))});
+const wClone=s=>({terr:s.terr.map(T=>({ter:T.ter,ctrl:T.ctrl,fog:T.fog,mud:T.mud,u:[T.u[0].slice(),T.u[1].slice()]})),hand:[s.hand[0].slice(),s.hand[1].slice()],deck:[s.deck[0].slice(),s.deck[1].slice()],tdeck:s.tdeck.slice(),disc:s.disc.slice(),turn:s.turn,orders:s.orders,free:s.free,over:s.over});
+function wEval(s,p){const o=1-p;if(wWins(s,o))return -9000;let e=wWins(s,p)?3000:0;const wt=T=>T.ter==='TOW'?2:1;
+ s.terr.forEach((T,i)=>{const sg=T.ctrl===p?1:T.ctrl===o?-1:0;e+=sg*(36*wt(T)+(T.ter==='WAT'?10:0)+((T.ter==='CAS'||T.ter==='FOR')?6:0));
+  const mv=T.u[p].reduce((a,c)=>a+unitBase(c),0),ov=T.u[o].reduce((a,c)=>a+unitBase(c),0);e+=1.3*mv-1.3*ov;
+  const near=[i-1,i+1].some(j=>j>=0&&j<9&&s.terr[j].u[o].length&&s.terr[j].mud===null)&&T.mud===null;
+  const safe=T.fog===p;
+  if(T.u[o].length){
+   if(T.u[p].length){const oa=wStr(s,o,i,true).t+(T.ctrl!==p&&T.u[o].length<4?4:0),md=wStr(s,p,i,false).t;
+    if(oa>md&&!safe)e-=0.9*mv+(T.ctrl===p?30*wt(T):0);
+    const ma=wStr(s,p,i,true).t,od=wStr(s,o,i,false).t;if(ma>od)e+=8+(T.ctrl!==p?10*wt(T):0)}
+   else if(T.ctrl===p&&!safe)e-=28*wt(T)}
+  else{if(T.ctrl===p&&!T.u[p].length&&near&&!safe)e-=14*wt(T);if(T.u[p].length&&T.ctrl!==p)e+=20*wt(T)}
+  if(T.u[o].length&&!T.u[p].length&&T.ctrl!==o)e-=22*wt(T)});
+ for(let i=0;i<8;i++){const a=s.terr[i],b=s.terr[i+1];if(a.ter==='TOW'||b.ter==='TOW')continue;if(a.ctrl===p&&b.ctrl===p)e+=14;if(a.ctrl===o&&b.ctrl===o)e-=14}
+ return e+s.hand[p].length*.5}
+function wMoves(s,p){const mv=[],o=1-p,h=s.hand[p];
+ if(s.orders>0){
+  for(const c of h){if(c.k==='troop'||isUnitTac(c))for(let i=0;i<9;i++)if(canRec(s,p,i))mv.push(st=>aRec(st,p,c,i));
+   if(c.k==='troop')continue;
+   if(c.t==='FOG'||c.t==='MUD'){const k=c.t==='FOG'?'fog':'mud';for(let i=0;i<9;i++)if(s.terr[i][k]===null&&(s.terr[i].u[0].length||s.terr[i].u[1].length||s.terr[i].ctrl!==null))mv.push(st=>aFog(st,p,c,i,k))}
+   if(c.t==='DES')s.terr.forEach((T,i)=>T.u[o].forEach((u,x)=>{if(unitBase(u)<=6)mv.push(st=>aDes(st,p,c,i,x))}));
+   if(c.t==='TRA')s.terr.forEach((T,i)=>{if(wRoom(s,p,i))T.u[o].forEach((u,x)=>{if(unitBase(u)<=6)mv.push(st=>aTra(st,p,c,i,x))})});
+   if(c.t==='SCO'&&s.deck[p].length)mv.push(st=>aSco(st,p,c));
+   if(c.t==='SUP'){const tr=h.filter(x=>x.k==='troop').sort((a,b)=>b.v-a.v).slice(0,2);if(tr.length)for(let i=0;i<9;i++)if(s.terr[i].ctrl!==o&&s.terr[i].u[p].length+tr.length<=4)mv.push(st=>{aTac(st,p,c);wl(st,WS().lTac(p,tN(c.t),wtn(st,i)));for(const x of tr)aRec(st,p,x,i,true)})}}
+  for(let i=0;i<9;i++)if(canAtk(s,p,i))mv.push(st=>aAtk(st,p,i))}
+ if(s.orders>0||s.free>0)s.terr.forEach((T,i)=>T.u[p].forEach(c=>{for(const j of marchDests(s,p,i,c,false))mv.push(st=>aMar(st,p,i,c,j))}));
  return mv}
 function wAI(p){const s=W;if(!s||s.over!==null||s.turn!==p||GAME!=='war')return;let g=0;
- while(s.orders>0&&g++<8&&s.over===null){const base=wEval(s,p),mv=wMoves(s,p);let bv=base+.5,bf=null;
-  for(const f of mv){const c=wClone(s);f(c);const v=wEval(c,p)+Math.random();if(v>bv){bv=v;bf=f}}
+ while((s.orders>0||s.free>0)&&g++<8&&s.over===null){const base=wEval(s,p),mv=wMoves(s,p);let bv=base+.5,bf=null;
+  for(const f of mv){const c=wClone(s);f(c);const v=wEval(c,p)+Math.random()*.8;if(v>bv){bv=v;bf=f}}
   if(!bf)break;bf(s)}
- if(s.over!==null)return render();
- const tac=s.tdeck.length&&s.hand[p].every(c=>c.k==='troop')&&Math.random()<.5;wDraw(p,tac)}
+ const tac=s.tdeck.length&&s.hand[p].every(c=>c.k==='troop')&&Math.random()<.6;wRefill(p,tac)}
 /* fluxo */
 function newWar(){mk();GAME='war';WSEL=null;WMODE=null;WPEND=null;
- const cols=[[0,1,4],[2,3,5]],tr=ALL.filter(c=>c.k==='troop'),rest=shuf(['TOW','RIV','FIE','WOO','WAT','MAR','HIL']);
- const ters=[];for(let i=0;i<9;i++)ters.push(i===CAP[0]?'CAS':i===CAP[1]?'FOR':rest.pop());
- W={cells:ters.map(t=>({ter:t,ctrl:null,who:null,fog:null,mud:null,u:[]})),
+ const cols=[[0,1,4],[2,3,5]],tr=ALL.filter(c=>c.k==='troop');
+ W={terr:shuf(['CAS','FOR','TOW','RIV','FIE','WOO','WAT','MAR','HIL']).map(t=>({ter:t,ctrl:null,fog:null,mud:null,u:[[],[]]})),
   deck:[shuf(tr.filter(c=>cols[0].includes(c.c))),shuf(tr.filter(c=>cols[1].includes(c.c)))],tdeck:shuf(ALL.filter(c=>c.k==='tac')),
-  hand:[[],[]],disc:[],turn:Math.random()<.5?0:1,orders:0,phase:'orders',over:null,log:[],rep:[],first:true,turns:0,moved:new Set()};
- for(const p of[0,1]){const C=W.cells[CAP[p]];C.ctrl=p;C.who=p;for(let k=0;k<3;k++)C.u.push(W.deck[p].pop());for(let k=0;k<4;k++)W.hand[p].push(W.deck[p].pop());W.hand[p].push(W.tdeck.pop())}
+  hand:[[],[]],disc:[],turn:Math.random()<.5?0:1,orders:0,free:0,phase:'orders',over:null,log:[],rep:[],first:true,turns:0};
+ for(const p of[0,1]){for(let k=0;k<5;k++)W.hand[p].push(W.deck[p].pop());W.hand[p].push(W.tdeck.pop())}
  wl(W,WS().lStart(W.turn));wStart()}
-function wStart(){const s=W,p=s.turn,o=1-p;if(s.over!==null)return render();
- for(const C of s.cells){if(C.fog===p)C.fog=null;if(C.mud===p)C.mud=null}
- if(pts(s,p)>=WIN){s.over=p;wl(s,WS().lWinPts(p));return render()}
- s.cells.forEach((C,i)=>{if(C.who===p&&C.u.length&&C.ctrl!==p){C.ctrl=p;wl(s,WS().lConq(p,ctn(s,i)));if(i===CAP[o]){s.over=p;wl(s,WS().lWinCap(p))}}});
- if(s.over!==null)return render();
- const alive=q=>s.cells.some(C=>C.who===q&&C.u.length)||s.hand[q].some(c=>c.k==='troop'||isUnitTac(c))||s.deck[q].length;
- if(!alive(p)){s.over=o;wl(s,WS().lWipe(p));return render()}
- if(++s.turns>400){const a=pts(s,0),b=pts(s,1);s.over=a>b?0:b>a?1:'tie';return render()}
- s.moved=new Set();s.orders=s.first?2:3+(s.cells.some(C=>C.who===p&&C.u.some(c=>isT(c,9)))?1:0);s.first=false;s.phase='orders';WSEL=null;WMODE=null;
+function wStart(){const s=W,p=s.turn;if(s.over!==null)return render();
+ for(const T of s.terr){if(T.fog===p)T.fog=null;if(T.mud===p)T.mud=null}
+ if(WCHK==='before'&&wWins(s,p)){s.over=p;wl(s,WS().lWin(p));return render()}
+ wClaim(s,p);
+ if(WCHK==='after'&&wWins(s,p)){s.over=p;wl(s,WS().lWin(p));return render()}
+ const out=!s.deck[0].length&&!s.deck[1].length;if(out&&s.emptyAt==null)s.emptyAt=s.turns;
+ if(++s.turns>300||(out&&(s.turns-s.emptyAt>16||(!s.hand[0].length&&!s.hand[1].length)))){const a=wCount(s,0),b=wCount(s,1);
+  const sa=s.terr.reduce((x,T)=>x+T.u[0].reduce((y,c)=>y+unitBase(c),0),0),sb=s.terr.reduce((x,T)=>x+T.u[1].reduce((y,c)=>y+unitBase(c),0),0);
+  s.over=a>b?0:b>a?1:sa>sb?0:sb>sa?1:'tie';wl(s,WS().lOut);return render()}
+ s.orders=s.first?1:2;s.first=false;s.free=0;s.phase='orders';WSEL=null;WMODE=null;
  render();
  if(p===0&&!AUTO&&W.rep.length)showAIReport();
  if(p===1||AUTO){W.rep=[];setTimeout(()=>wAI(p),AUTO?0:700)}}
-function wAfter(){const s=W;if(s.over!==null)return render();if(s.orders<=0&&!WMODE)wEndOrders();else render()}
-const drawN=p=>2+(W.cells.some(C=>C.ter==='TOW'&&C.ctrl===p)?1:0);
-function wEndOrders(){const s=W,p=s.turn;WSEL=null;WMODE=null;s.orders=0;
- if(s.hand[p].length>=7||(!s.deck[p].length&&!s.tdeck.length))return wEndTurn();
+let WCHK='before';
+function wClaim(s,p){s.terr.forEach((T,i)=>{if(T.u[p].length&&!T.u[1-p].length&&T.ctrl!==p){T.ctrl=p;wl(s,WS().lCl(p,wtn(s,i)))}})}
+function wAfter(){const s=W;if(s.over!==null)return render();if(s.orders<=0&&s.free<=0&&!WMODE)wEndOrders();else render()}
+function wLimit(p){return 6+(W.terr.some(T=>T.ter==='WAT'&&T.ctrl===p)?1:0)}
+function wEndOrders(){const s=W,p=s.turn;WSEL=null;WMODE=null;s.orders=0;s.free=0;
+ if(s.hand[p].length>=wLimit(p)||(!s.deck[p].length&&!s.tdeck.length))return wEndTurn();
  if(p===0&&!AUTO){s.phase='draw';return render()}}
-function wDraw(p,tac){const s=W;let n=drawN(p);if(tac&&s.tdeck.length&&s.hand[p].length<7){s.hand[p].push(s.tdeck.pop());n--}
- while(n-->0&&s.hand[p].length<7&&s.deck[p].length)s.hand[p].push(s.deck[p].pop());wEndTurn()}
+function wRefill(p,tac){const s=W;if(tac&&s.tdeck.length&&s.hand[p].length<wLimit(p))s.hand[p].push(s.tdeck.pop());
+ while(s.hand[p].length<wLimit(p)&&s.deck[p].length)s.hand[p].push(s.deck[p].pop());wEndTurn()}
 function wEndTurn(){const s=W;s.phase='orders';s.turn=1-s.turn;wStart()}
 /* interface */
-function selGroup(){if(!WSEL||WSEL.src===undefined)return[];const C=W.cells[WSEL.src];return C.u.filter(c=>WSEL.pick.has(c.id))}
-function wTargets(){const T={cells:new Set(),keys:new Set()},s=W;if(!s||s.over!==null||s.turn!==0||AUTO||s.phase!=='orders')return T;
- if(WMODE&&(WMODE.m==='cap'||WMODE.m==='sup')){if(WSEL&&WSEL.h!==undefined){if(WMODE.m==='cap'){if(canRecAt(s,0,CAP[0]))T.cells.add(CAP[0])}else for(let i=0;i<9;i++)if(canRecAt(s,0,i))T.cells.add(i)}return T}
- if(WSEL&&WSEL.src!==undefined){const free=WMODE&&WMODE.m==='red';if(free||s.orders>0)dests(s,0,WSEL.src,selGroup(),free).forEach(j=>T.cells.add(j));return T}
- if(!WSEL||WSEL.h===undefined||s.orders<=0)return T;const c=s.hand[0][WSEL.h];if(!c)return T;
- if(c.k==='troop'||isUnitTac(c)){for(let i=0;i<9;i++)if(canRecAt(s,0,i))T.cells.add(i)}
- else if(c.t==='FOG'){for(let i=0;i<9;i++)if(s.cells[i].ctrl===0&&s.cells[i].fog===null)T.cells.add(i)}
- else if(c.t==='MUD'){for(let i=0;i<9;i++)if(s.cells[i].mud===null)T.cells.add(i)}
- else if(c.t==='DES'||c.t==='TRA')s.cells.forEach((C,i)=>{if(C.who===1)C.u.forEach((u,x)=>{if(unitBase(u)<=6)T.keys.add(`${i}:${x}`)})});
+function wTargets(){const T={bfs:new Set(),keys:new Set()},s=W;if(!s||s.over!==null||s.turn!==0||AUTO||s.phase!=='orders')return T;
+ const key=(i,p,x)=>`${i}:${p}:${x}`;
+ if(WMODE&&WMODE.m==='red'){if(WSEL&&WSEL.u){const[i,x]=WSEL.u;marchDests(s,0,i,s.terr[i].u[0][x],true).forEach(j=>T.bfs.add(j))}
+  else s.terr.forEach((t,i)=>t.u[0].forEach((c,x)=>{if(marchDests(s,0,i,c,true).length)T.keys.add(key(i,0,x))}));return T}
+ if(WMODE&&WMODE.m==='sup'){if(WSEL&&WSEL.h!==undefined)for(let i=0;i<9;i++)if(canRec(s,0,i))T.bfs.add(i);return T}
+ if(!WSEL)return T;
+ if(WSEL.u){const[i,x]=WSEL.u;if(s.orders>0||s.free>0)marchDests(s,0,i,s.terr[i].u[0][x],false).forEach(j=>T.bfs.add(j));return T}
+ const c=s.hand[0][WSEL.h];if(!c||s.orders<=0)return T;
+ if(c.k==='troop'||isUnitTac(c)){for(let i=0;i<9;i++)if(canRec(s,0,i))T.bfs.add(i)}
+ else if(c.t==='FOG'||c.t==='MUD'){const k=c.t==='FOG'?'fog':'mud';for(let i=0;i<9;i++)if(s.terr[i][k]===null)T.bfs.add(i)}
+ else if(c.t==='DES')s.terr.forEach((t,i)=>t.u[1].forEach((u,x)=>{if(unitBase(u)<=6)T.keys.add(key(i,1,x))}));
+ else if(c.t==='TRA')s.terr.forEach((t,i)=>{if(wRoom(s,0,i))t.u[1].forEach((u,x)=>{if(unitBase(u)<=6)T.keys.add(key(i,1,x))})});
  return T}
-function wCell(i,T){const s=W,C=s.cells[i],ws=WS(),im=pic('ter',C.ter);
- const sel=WSEL&&WSEL.src===i;let ch='';
- C.u.forEach((c,x)=>{const k=`${i}:${x}`,cls=(T.keys.has(k)?'tg ':'')+(sel&&WSEL.pick.has(c.id)?'wsel ':'')+(C.who===0&&s.moved.has(c.id)?'moved ':'')+(C.who===1?'foe ':'');ch+=chip(c,k,cls)});
- const flag=C.ctrl!==null?`<span class="flag f${C.ctrl}">${C.ctrl?ws.ai:ws.you}</span>`:'';
- const capT=i===CAP[0]?ws.cap0:i===CAP[1]?ws.cap1:'';
- const bd=(C.fog!==null?`<span class="wx">${tN('FOG')}</span>`:'')+(C.mud!==null?`<span class="wx">${tN('MUD')}</span>`:'');
- return`<div class="cell o${C.ctrl} ${im?'art':''} ${T.cells.has(i)?'tgt':''} ${sel?'src':''}" data-cell="${i}" style="${im?`background-image:url('${im}')`:''}"><div class="ch"><strong>${terN(C.ter)}</strong>${capT?`<span class="tag">${capT}</span>`:''}${bd}${flag}</div><div class="cu ${C.who===1?'cf':''}">${ch}</div></div>`}
+function wZone(i,p,T){const t=W.terr[i];let s='';t.u[p].forEach((c,x)=>{const k=`${i}:${p}:${x}`,sel=WSEL&&WSEL.u&&WSEL.u[0]===i&&WSEL.u[1]===x&&p===0;
+  s+=chip(c,k,(T.keys.has(k)?'tg ':'')+(sel?'wsel ':'')+(x===t.u[p].length-1?'lst':''))});
+ for(let k=t.u[p].length;k<4;k++)s+='<span class="slot"></span>';
+ return`<div class="zone z${p} ${p===0&&T.bfs.has(i)?'tgt':''}" data-bf="${i}" style="grid-column:${i+1};grid-row:${p?1:3}">${s}</div>`}
+function wField(i,T){const t=W.terr[i],ws=WS(),im=pic('ter',t.ter);
+ let info='';if(t.u[0].length&&t.u[1].length)info=`<em>${ws.you} ${wStr(W,0,i,true).t} : ${wStr(W,1,i,false).t} ${ws.ai}</em>`;
+ const bd=(t.fog!==null?`<span class="wx">${tN('FOG')}</span>`:'')+(t.mud!==null?`<span class="wx">${tN('MUD')}</span>`:'');
+ let foot='';if(t.ctrl!==null)foot+=`<span class="flag f${t.ctrl}">${t.ctrl?ws.ctrl1:ws.ctrl0}</span>`;
+ if(W.over===null&&W.turn===0&&W.phase==='orders'&&!WMODE&&W.orders>0&&!AUTO&&canAtk(W,0,i))foot+=`<button class="claim hot" data-watk="${i}">${t.u[1].length?ws.attack:ws.occupy}</button>`;
+ return`<div class="field o${t.ctrl} ${im?'art':''} ${T.bfs.has(i)?'tgt':''}" data-bf="${i}" title="${ws.ter[t.ter]}" style="grid-column:${i+1};grid-row:2${im?`;background-image:url('${im}')`:''}">${bd}<span class="no">${i+1}</span><strong>${terN(t.ter)}</strong>${info}${foot}</div>`}
 const wDesc=c=>c.k==='troop'?`${unit(c.v)} (${c.v}) · ${WS().abil[c.v]}`:`${L().kn[TAC[c.t].k]}. ${WS().tac[c.t]}`;
 function wBar(){const s=W,ws=WS();
  if(s.over!==null)return`<strong class="big">${s.over===0?ws.winMsg:s.over===1?ws.loseMsg:ws.tieMsg}</strong><button class="btn" data-btn="w-new">${S().newBtn}</button>`;
  if(s.turn===1||AUTO)return`<span class="think">${ws.think}</span>`;
- if(s.phase==='draw')return`<span>${ws.draw(drawN(0))}</span><button class="btn" data-btn="w-dt">${ws.drawT}</button><button class="btn" data-btn="w-dtac" ${s.tdeck.length?'':'disabled'}>${ws.drawTac} (${s.tdeck.length})</button>`;
+ if(s.phase==='draw')return`<span>${ws.draw}</span><button class="btn" data-btn="w-dt">${ws.drawT}</button><button class="btn" data-btn="w-dtac" ${s.tdeck.length?'':'disabled'}>${ws.drawTac} (${s.tdeck.length})</button>`;
  let r='';
- if(WMODE&&WMODE.m==='cap')r+=`<span>${ws.mCap}</span>`;
- else if(WMODE&&WMODE.m==='sup')r+=`<span>${ws.mSup(WMODE.left)}</span>`;
- else if(WMODE&&WMODE.m==='red'&&!WSEL)r+=`<span>${ws.mRed}</span>`;
- if(WMODE&&WMODE.m!=='red')return r+`<button class="btn alt" data-btn="w-done">${ws.done}</button>`;
- if(WSEL&&WSEL.src!==undefined){const g=selGroup();r+=`<span>${ws.selArmy(g.length)}</span>`;if(!wTargets().cells.size)r+=`<span class="warn">${ws.noDest}</span>`;r+=`<button class="btn alt" data-btn="w-cancel">${ws.cancel}</button>`}
+ if(WMODE){r+=`<span>${WMODE.m==='sup'?ws.mSup(WMODE.left):ws.mRed(WMODE.left)}</span><button class="btn alt" data-btn="w-done">${ws.done}</button>`;return r}
+ if(WSEL&&WSEL.u){const c=s.terr[WSEL.u[0]].u[0][WSEL.u[1]];r+=`<span class="desc"><b>${uname(c)}</b> · ${c.k==='troop'?ws.abil[c.v]:ws.tac[c.t]}</span>`;
+  r+=wTargets().bfs.size?`<span class="hint">${ws.selUnit}</span>`:`<span class="warn">${s.orders>0||s.free>0?ws.noMarch:ws.noOrders}</span>`}
  else if(WSEL&&WSEL.h!==undefined){const c=s.hand[0][WSEL.h];r+=`<span class="desc"><b>${uname(c)}</b> · ${wDesc(c)}</span>`;
   if(s.orders<=0)r+=`<span class="warn">${ws.noOrders}</span>`;
-  else if(c.k!=='troop'&&['SCO','SUP','RED'].includes(c.t)){const ok=c.t==='SCO'?s.deck[0].length>0:c.t==='SUP'?s.hand[0].some(x=>x.k==='troop'):s.cells.some((C,i)=>C.who===0&&C.u.length);
+  else if(c.k!=='troop'&&['SCO','SUP','RED'].includes(c.t)){const ok=c.t==='SCO'?s.deck[0].length>0:c.t==='SUP'?s.hand[0].some(x=>x.k==='troop'):s.terr.some((t,i)=>t.u[0].some(u=>marchDests(s,0,i,u,true).length));
    r+=ok?`<button class="btn" data-btn="w-play">${ws.playB(tN(c.t))}</button>`:`<span class="warn">${ws.noTgt}</span>`}
-  else{const T=wTargets();r+=T.cells.size||T.keys.size?`<span class="hint">${ws.selCard}</span>`:`<span class="warn">${c.k==='troop'||isUnitTac(c)?ws.noRecruit:ws.noTgt}</span>`}}
- else if(!WMODE)r+=`<span>${ws.yourTurn}</span>`;
- if(WMODE)return r+`<button class="btn alt" data-btn="w-done">${ws.cancel}</button>`;
+  else{const T=wTargets();r+=T.bfs.size||T.keys.size?`<span class="hint">${c.t==='FOG'?ws.mFog:c.t==='MUD'?ws.mMud:c.t==='DES'?ws.mDes:c.t==='TRA'?ws.mTra:ws.selCard}</span>`:`<span class="warn">${c.k==='troop'||isUnitTac(c)?ws.noRecruit:ws.noTgt}</span>`}}
+ else r+=`<span>${ws.yourTurn}</span>`;
  return r+`<button class="btn alt" data-btn="w-end">${ws.endOrders}</button>`}
 function wRef(){const ws=WS();return[1,2,3,4,5,6,7,8,9,10].map(v=>`<div class="fm"><span class="shd" style="--c:#d9a520;--f:#2a1d05">${v}</span><b>${ws.ush[v]}</b></div>`).join('')}
 function renderWar(){const s=W,ws=WS(),T=wTargets(),ss=S();
- const army=q=>s.deck[q].length;
- $('status').innerHTML=`<span class="who ${s.turn===0&&s.over===null?'me':''}">${ws.name} · ${s.over!==null?ss.stOver:s.turn?ss.stAI:ss.stMe}</span>${s.turn===0&&s.over===null&&s.phase==='orders'?`<span>${ws.stOrders(s.orders)}</span>`:''}<span>${ws.stPts(pts(s,0),pts(s,1))}</span><span class="nl">${ws.stArmy(army(0),army(1))}</span><span>${ws.stHand(s.hand[1].length)}</span>`;
+ $('status').innerHTML=`<span class="who ${s.turn===0&&s.over===null?'me':''}">${ws.name} · ${s.over!==null?ss.stOver:s.turn?ss.stAI:ss.stMe}</span>${s.turn===0&&s.over===null&&s.phase==='orders'?`<span>${ws.stOrders(s.orders,s.free)}</span>`:''}<span>${ws.stTerr(wCount(s,0),wCount(s,1))}</span><span class="nl">${ws.stArmy(s.deck[0].length,s.deck[1].length)}</span><span>${ws.stHand(s.hand[1].length)}</span>`;
  $('aihand').innerHTML=s.hand[1].map(c=>`<span class="back ${c.k==='troop'?'':'t'}"></span>`).join('');
- $('board').classList.add('cmap');$('board').classList.remove('wide');
- $('board').innerHTML=s.cells.map((C,i)=>wCell(i,T)).join('');
+ $('board').classList.toggle('wide',Object.keys(ART.ter).length>0);
+ $('board').innerHTML=s.terr.map((t,i)=>wZone(i,1,T)+wField(i,T)+wZone(i,0,T)).join('');
  $('bar').innerHTML=wBar();$('msg').textContent='';
  $('hand').innerHTML=s.hand[0].map((c,h)=>hcard(c,h,WSEL&&WSEL.h===h,false)).join('');
  $('forms').classList.add('war');$('forms').innerHTML=wRef();
  $('rulesbox').innerHTML=ws.rules;
- $('legend').innerHTML=s.cells.map((C,i)=>`<li><b>${terN(C.ter)}</b> · ${ws.ter[C.ter]}</li>`).join('');
+ $('legend').innerHTML=s.terr.map((t,i)=>`<li><b>${i+1}. ${terN(t.ter)}</b> · ${ws.ter[t.ter]}</li>`).join('');
  $('log').innerHTML=s.log.map(x=>`<li>${x}</li>`).join('');
  $('disc').innerHTML=s.disc.length?s.disc.map(c=>c.k==='troop'?`<span class="chip" style="--c:${HEX[c.c][0]};--f:${HEX[c.c][1]}">${c.v}</span>`:`<span class="chip tac">${tN(c.t)}</span>`).join(''):`<span style="color:var(--mut)">${ss.none}</span>`}
+const rowsHTML=(o)=>`<ul>${o.rows.map(([l,v])=>`<li>${l}: <b>${v}</b></li>`).join('')}<li>${WS().total}: <b>${o.t}</b></li></ul>`;
 const lostTxt=l=>l.length?l.map(uname).join(', '):WS().none;
-function battleHTML(r,preview){const ws=WS(),me=r.p===0,n=ctn(W,r.b);
- const sideTx=(x,y)=>me?[x,y]:[y,x];
- const rows=r.ph.map(ph=>{const nm=ws.ph[ph.k];
-  if(ph.k===0){if(ph.no)return`<li><b>${nm}:</b> ${ws.phNo}</li>`;const[a,d]=sideTx(ph.a,ph.d),[la,ld]=sideTx(ph.la,ph.ld);return`<li><b>${nm}:</b> ${ws.dmg(a,d)}. ${ws.lostL}: ${ws.you} — ${lostTxt(la)}; ${ws.ai} — ${lostTxt(ld)}.</li>`}
-  if(ph.k===1){if(ph.no||(!ph.a&&!ph.stopped.length))return`<li><b>${nm}:</b> ${ws.phNoCh}</li>`;const st=ph.stopped.length?` ${ws.stop(lostTxt(ph.stopped))}.`:'';return`<li><b>${nm}:</b>${st} ${me?ws.dmg(ph.a,0):ws.dmg(0,ph.a)}. ${ws.lostL}: ${me?ws.ai:ws.you} — ${lostTxt(ph.ld)}.</li>`}
-  if(!ph.a&&!ph.d)return'';const[a,d]=sideTx(ph.a,ph.d),[la,ld]=sideTx(ph.la,ph.ld);return`<li><b>${nm}:</b> ${ws.you} ${a} · ${ws.ai} ${d}. ${ws.lostL}: ${ws.you} — ${lostTxt(la)}; ${ws.ai} — ${lostTxt(ld)}.</li>`}).join('');
- const res=me?(r.win===0?ws.resW:r.ph[2].a===r.ph[2].d&&r.ph[2].a?ws.resT:ws.resL):(r.win===1?ws.resDL:ws.resDW);
- return`<h3>${preview?ws.pvTitle(n):me?ws.bTitleA(n):ws.bTitleD(n)}</h3><ol>${rows}</ol><p><b>${res}</b></p>`}
-function wPreview(b){const g=selGroup();const r=battleCalc(W,0,WSEL.src,b,g);WPEND={a:WSEL.src,b,g};
- $('zoom').innerHTML=`<div class="zbox" role="dialog" aria-modal="true">${battleHTML(r,true)}<button class="btn" data-btn="w-atk">${WS().confirm}</button><button class="btn alt" data-btn="zclose">${WS().cancel}</button></div>`;placeZoom()}
-function showAIReport(){const reps=W.rep.filter(r=>r.p===1);W.rep=[];if(!reps.length)return;
- $('zoom').innerHTML=`<div class="zbox" role="dialog" aria-modal="true">${reps.map(r=>battleHTML(r,false)).join('')}<button class="btn" data-btn="zclose">${S().close}</button></div>`;placeZoom()}
-function wTerrZoom(i){const C=W.cells[i],ws=WS(),im=pic('ter',C.ter),n=terN(C.ter);
- $('zoom').innerHTML=`<div class="zbox" role="dialog" aria-modal="true" aria-label="${n}">${im?`<img src="${im}" alt="${n}">`:''}<h3>${n}</h3><p>${ws.ter[C.ter]}</p><ul><li>${ws.zCtrl(C.ctrl)}</li>${C.fog!==null?`<li>${ws.zFog}</li>`:''}${C.mud!==null?`<li>${ws.zMud}</li>`:''}${C.u.length?`<li>${C.who?ws.ai:ws.you}: ${lostTxt(C.u)}</li>`:''}</ul><button class="btn" data-btn="zclose">${S().close}</button></div>`;placeZoom()}
+function wPreview(i){const ws=WS(),t=W.terr[i],n=`${i+1}. ${terN(t.ter)}`;WPEND=i;
+ let body;if(!t.u[1].length)body=`<p>${ws.pvOcc}</p>`;
+ else{const c=wClone(W);const r=wBattle(c,0,i);
+  body=`<p><b>${ws.pvAtk}</b></p>${rowsHTML(r.A)}<p><b>${ws.pvDef}</b></p>${rowsHTML(r.D)}<p><b>${r.win===null?ws.pvTie:r.win===0?ws.pvWin+' '+lostTxt(r.lost[0]):ws.pvLose}</b></p>`}
+ $('zoom').innerHTML=`<div class="zbox" role="dialog" aria-modal="true" aria-label="${n}"><h3>${ws.pvTitle(n)}</h3>${body}<button class="btn" data-btn="w-atk">${t.u[1].length?ws.confirm:ws.occupy}</button><button class="btn alt" data-btn="zclose">${ws.cancel}</button></div>`;placeZoom()}
+function repHTML(r){const ws=WS(),n=`${r.i+1}. ${terN(W.terr[r.i].ter)}`;if(r.occ)return`<h3>${ws.rTitle(n)}</h3><p>${ws.rOcc(r.att)}</p>`;
+ const a=r.att?ws.ai:ws.you,d=r.att?ws.you:ws.ai;
+ return`<h3>${ws.rTitle(n)}</h3><p>${ws.rLine(a,r.A.t,r.D.t,d)} <b>${r.win===null?ws.rTie:ws.rWin(r.win)}</b></p><ul><li>${ws.you}: ${lostTxt(r.lost[0])}</li><li>${ws.ai}: ${lostTxt(r.lost[1])}</li>${r.ret.length?`<li>${ws.rRet(r.ret.map(([c,j])=>uname(c)+' → '+(j+1)).join(', '))}</li>`:''}</ul>${r.win!==null&&W.terr[r.i].ctrl===r.win?`<p>${ws.rCtrl(r.win)}</p>`:''}`}
+function showAIReport(){const ws=WS(),reps=W.rep.filter(r=>r.att===1);W.rep=[];if(!reps.length)return;
+ $('zoom').innerHTML=`<div class="zbox" role="dialog" aria-modal="true" aria-label="${ws.aiTurnTitle}">${reps.map(repHTML).join('')}<button class="btn" data-btn="zclose">${S().close}</button></div>`;placeZoom()}
+function wTerrZoom(i){const t=W.terr[i],ws=WS(),im=pic('ter',t.ter),n=terN(t.ter);
+ let st='';if(t.u[0].length&&t.u[1].length){st=`<p><b>${ws.zAtk}</b></p>${rowsHTML(wStr(W,0,i,true))}<p><b>${ws.zAiAtk}</b> (${ws.ai} ${wStr(W,1,i,true).t} : ${wStr(W,0,i,false).t} ${ws.you})</p>`}
+ $('zoom').innerHTML=`<div class="zbox" role="dialog" aria-modal="true" aria-label="${n}">${im?`<img src="${im}" alt="${n}">`:''}<h3>${i+1}. ${n}</h3><p>${ws.ter[t.ter]}</p><ul><li>${ws.zCtrl(t.ctrl)}</li>${t.fog!==null?`<li>${ws.zFog}</li>`:''}${t.mud!==null?`<li>${ws.zMud}</li>`:''}<li>${ws.you}: ${lostTxt(t.u[0])}</li><li>${ws.ai}: ${lostTxt(t.u[1])}</li></ul>${st}<button class="btn" data-btn="zclose">${S().close}</button></div>`;placeZoom()}
 function wRefZoom(){const ws=WS();
  $('zoom').innerHTML=`<div class="zbox" role="dialog" aria-modal="true" aria-label="${ws.refTitle}"><h3>${ws.refTitle}</h3><ul>${[1,2,3,4,5,6,7,8,9,10].map(v=>`<li><b>${v} ${unit(v)}</b> · ${ws.abil[v]}</li>`).join('')}</ul><h3>${ws.tacTitle}</h3><ul>${['KE','MER','SUP','FOG','MUD','SCO','RED','DES','TRA'].map(t=>`<li><b>${t==='KE'?tN('KE')+' / '+tN('KF'):tN(t)}</b> · ${ws.tac[t]}</li>`).join('')}</ul><button class="btn" data-btn="zclose">${S().close}</button></div>`;placeZoom()}
-function wDoMarch(a,b,g){const s=W,free=WMODE&&WMODE.m==='red';WSEL=null;if(free)WMODE=null;const r=aMarch(s,0,a,b,g,free);
- if(r){W.rep=[];$('zoom').innerHTML=`<div class="zbox" role="dialog" aria-modal="true">${battleHTML(r,false)}<button class="btn" data-btn="zclose">${S().close}</button></div>`;placeZoom()}
- wAfter()}
 function warClick(e,el){const s=W;
  if(e.target.closest('#forms'))return wRefZoom();
+ const ak=e.target.closest('[data-watk]');if(ak)return wPreview(+ak.dataset.watk);
+ if(!el)return;
  const mine=s.turn===0&&s.over===null&&s.phase==='orders'&&!AUTO,T=wTargets();
- if(el&&el.dataset.hand!==undefined){if(!mine)return;const h=+el.dataset.hand,c=s.hand[0][h];
-  if(WMODE&&(WMODE.m==='cap'||WMODE.m==='sup')){if(c.k!=='troop')return;WSEL={h};return render()}
+ if(el.dataset.hand!==undefined){if(!mine)return;const h=+el.dataset.hand;
+  if(WMODE&&WMODE.m==='sup'){const c=s.hand[0][h];if(c.k!=='troop')return;WSEL={h};return render()}
   if(WMODE)return;WSEL=WSEL&&WSEL.h===h?null:{h};return render()}
- const key=el?el.dataset.key:undefined;
- if(key!==undefined&&mine){const[i,x]=key.split(':').map(Number);
-  if(T.keys.has(key)){const c=s.hand[0][WSEL.h];WSEL=null;if(c.t==='DES')aDes(s,0,c,i,x);else aTra(s,0,c,i,x);return wAfter()}
-  if(WSEL&&WSEL.src===i){const u=s.cells[i].u[x];if(WSEL.pick.has(u.id))WSEL.pick.delete(u.id);else if(!s.moved.has(u.id)||(WMODE&&WMODE.m==='red'))WSEL.pick.add(u.id);return render()}}
- const ce=e.target.closest('[data-cell]');if(!ce)return;const i=+ce.dataset.cell,C=s.cells[i];
- if(mine&&T.cells.has(i)){
-  if(WSEL&&WSEL.src!==undefined){const g=selGroup();if(isSiege(s,0,i))return wPreview(i);return wDoMarch(WSEL.src,i,g)}
-  const c=s.hand[0][WSEL.h];
-  if(WMODE&&WMODE.m==='cap'){aRec(s,0,c,i,true);WSEL=null;WMODE=null;return wAfter()}
-  if(WMODE&&WMODE.m==='sup'){aRec(s,0,c,i,true);WSEL=null;if(--WMODE.left<=0||!s.hand[0].some(x=>x.k==='troop'))WMODE=null;return wAfter()}
-  WSEL=null;
-  if(c.k==='troop'||isUnitTac(c)){aRec(s,0,c,i);if(i===CAP[0]&&c.k==='troop'&&s.hand[0].some(x=>x.k==='troop')&&canRecAt(s,0,i))WMODE={m:'cap'};return wAfter()}
-  aFog(s,0,c,i,c.t==='FOG'?'fog':'mud');return wAfter()}
- if(mine&&C.who===0&&C.u.length&&(!WMODE||WMODE.m==='red')){const free=WMODE&&WMODE.m==='red';
-  if(WSEL&&WSEL.src===i){WSEL=null;return render()}
-  const pick=new Set(C.u.filter(c=>free||!s.moved.has(c.id)).map(c=>c.id));if(!pick.size&&!free)return wTerrZoom(i);
-  WSEL={src:i,pick};return render()}
- return wTerrZoom(i)}
+ if(el.dataset.key!==undefined){const[i,p,x]=el.dataset.key.split(':').map(Number);
+  if(mine&&T.keys.has(el.dataset.key)){
+   if(WMODE&&WMODE.m==='red'){WSEL={u:[i,x]};return render()}
+   const c=s.hand[0][WSEL.h];WSEL=null;if(c.t==='DES')aDes(s,0,c,i,x);else aTra(s,0,c,i,x);return wAfter()}
+  if(mine&&p===0&&!WMODE){WSEL=WSEL&&WSEL.u&&WSEL.u[0]===i&&WSEL.u[1]===x?null:{u:[i,x]};return render()}
+  if(mine&&p===0&&WMODE&&WMODE.m==='red'){WSEL={u:[i,x]};return render()}}
+ const b=el.closest('[data-bf]');
+ if(b&&mine&&T.bfs.has(+b.dataset.bf)){const j=+b.dataset.bf;
+  if(WMODE&&WMODE.m==='sup'){const c=s.hand[0][WSEL.h];aRec(s,0,c,j,true);WSEL=null;if(--WMODE.left<=0||!s.hand[0].some(x=>x.k==='troop'))WMODE=null;return wAfter()}
+  if(WMODE&&WMODE.m==='red'){const[i,x]=WSEL.u;aMar(s,0,i,s.terr[i].u[0][x],j,true);WSEL=null;if(--WMODE.left<=0)WMODE=null;return wAfter()}
+  if(WSEL.u){const[i,x]=WSEL.u;WSEL=null;aMar(s,0,i,s.terr[i].u[0][x],j);return wAfter()}
+  const c=s.hand[0][WSEL.h];WSEL=null;
+  if(c.k==='troop'||isUnitTac(c))aRec(s,0,c,j);else aFog(s,0,c,j,c.t==='FOG'?'fog':'mud');return wAfter()}
+ const f=el.closest('.field');if(f)return wTerrZoom(+f.dataset.bf)}
 function warBtn(n){const s=W;
  if(n==='w-new'){hideMenu();return newWar()}
  if(!s)return;
- if(n==='w-atk'){const P=WPEND;closeZoom();if(!P||s.turn!==0)return;const free=WMODE&&WMODE.m==='red';if(!free&&s.orders<=0)return;return wDoMarch(P.a,P.b,P.g)}
+ if(n==='w-atk'){const i=WPEND;closeZoom();if(i===null||!canAtk(s,0,i)||s.orders<=0)return;const r=aAtk(s,0,i);W.rep=[];
+  $('zoom').innerHTML=`<div class="zbox" role="dialog" aria-modal="true">${repHTML(r)}<button class="btn" data-btn="zclose">${S().close}</button></div>`;placeZoom();return wAfter()}
  if(s.turn!==0||s.over!==null)return;
- if(n==='w-cancel'){WSEL=null;return render()}
  if(n==='w-end')return wEndOrders()||render();
- if(n==='w-dt'||n==='w-dtac')return wDraw(0,n==='w-dtac');
+ if(n==='w-dt'||n==='w-dtac')return wRefill(0,n==='w-dtac');
  if(n==='w-done'){WMODE=null;WSEL=null;return wAfter()}
  if(n==='w-play'){const c=s.hand[0][WSEL.h];WSEL=null;
   if(c.t==='SCO'){aSco(s,0,c);return wAfter()}
-  aTac(s,0,c);wl(s,WS().lTac(0,tN(c.t),''));WMODE=c.t==='SUP'?{m:'sup',left:2}:{m:'red'};return render()}}
+  aTac(s,0,c);wl(s,WS().lTac(0,tN(c.t),''));WMODE={m:c.t==='SUP'?'sup':'red',left:2};return render()}}
 
 /* ---------- menu e definições ---------- */
 function ovState(){const open=!$('menu').hidden||!$('settings').hidden;document.body.classList.toggle('ovopen',open);if(open)$('app').scrollTop=0}
@@ -1166,7 +1126,7 @@ async function importArt(file){const st=$('artst'),s=S();
   if(!n)throw 0;ART=out;st.textContent=s.iOk(n,saveArt());artUI();applyIcon();render()}
  catch(e){st.textContent=s.iBad}}
 
-const VER='1.7';
+const VER='1.8';
 async function checkUpdate(manual){const st=$('updst');if(inClaude()||location.protocol==='file:'){if(manual)st.textContent=S().updNA;return}
  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VER='([^']+)'/);
   if(m&&m[1]!==VER){$('upd').hidden=false}else if(manual)st.textContent=S().updNone}catch(e){}}
@@ -1209,7 +1169,7 @@ if(typeof document!=='undefined'&&document.addEventListener){
  layout();applyLang();applyIcon();showMenu();$('verl').textContent=S().ver(VER);checkUpdate(false);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate(false)});
 }
-if(typeof window!=='undefined')window.__bl={setMil(v){MIL=v},setWin(v){WIN=v},get G(){return G},get W(){return W},newWar,battleCalc,setAuto(v){AUTO=v},newGame,OPT,claimCheck,sideScore,best};
+if(typeof window!=='undefined')window.__bl={setChk(v){WCHK=v},get G(){return G},get W(){return W},newWar,wStr,wBattle,setAuto(v){AUTO=v},newGame,OPT,claimCheck,sideScore,best};
 }
 </script>
 </body>
